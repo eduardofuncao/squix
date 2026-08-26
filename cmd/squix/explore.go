@@ -96,51 +96,50 @@ func (a *App) handleExplore() {
 	a.runExplorerLoop(conn, !flags.viewsOnly, !flags.tablesOnly)
 }
 
-// runExplorerLoop opens the interactive schema explorer and re-opens it after
-// each drill-down action until the user quits.
 func (a *App) runExplorerLoop(conn db.DatabaseConnection, showTables, showViews bool) {
-	cursor := 0
+	done := make(chan struct{})
+	go spinner.CircleWaitWithTimer(done)
+
+	var tables, views []string
+	var err error
+
+	if showTables {
+		tables, err = conn.GetTables()
+		if err != nil {
+			printError("Could not list tables: %v", err)
+		}
+	}
+	if showViews {
+		views, err = conn.GetViews()
+		if err != nil {
+			printError("Could not list views: %v", err)
+		}
+	}
+
+	spinner.Stop(done)
+
+	model := explorer.New(
+		conn,
+		tables,
+		views,
+		a.config.UIVisibility,
+		a.config.KeyMap,
+	)
+
 	for {
-		done := make(chan struct{})
-		go spinner.CircleWaitWithTimer(done)
-
-		var tables, views []string
-		var err error
-
-		if showTables {
-			tables, err = conn.GetTables()
-			if err != nil {
-				printError("Could not list tables: %v", err)
-			}
-		}
-		if showViews {
-			views, err = conn.GetViews()
-			if err != nil {
-				printError("Could not list views: %v", err)
-			}
-		}
-
-		spinner.Stop(done)
-
-		model, err := explorer.Render(
-			conn,
-			tables,
-			views,
-			cursor,
-			a.config.UIVisibility,
-			a.config.KeyMap,
-		)
+		next, err := explorer.Render(model)
 		if err != nil {
 			printError("Error rendering explorer: %v", err)
 		}
 
-		cursor = model.Cursor()
+		name := next.SelectedTable()
+		model = next.Reopen()
 
-		switch model.PendingAction() {
+		switch next.PendingAction() {
 		case explorer.ActionSelectAll:
-			a.openTableResults(conn, model.SelectedTable(), 0)
+			a.openTableResults(conn, name, 0)
 		case explorer.ActionColumns:
-			a.openColumnsResults(conn, model.SelectedTable())
+			a.openColumnsResults(conn, name)
 		default:
 			return
 		}

@@ -77,7 +77,6 @@ type Model struct {
 func New(
 	conn db.DatabaseConnection,
 	tables, views []string,
-	restoreCursor int,
 	visibility config.UIVisibility,
 	keyMap *config.KeyMap,
 ) Model {
@@ -97,10 +96,14 @@ func New(
 	}
 
 	m.rebuildRows()
-	if restoreCursor > 0 && restoreCursor < len(m.rows) {
-		m.cursor = restoreCursor
-	}
 	m.clampOffset()
+	return m
+}
+
+// Reopen clears the transient fields so that the same model can be run again
+func (m Model) Reopen() Model {
+	m.pendingAction = ActionNone
+	m.selectedTable = ""
 	return m
 }
 
