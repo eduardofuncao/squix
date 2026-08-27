@@ -16,6 +16,13 @@ type DatabaseConnection interface {
 	GetForeignKeys(tableName string) ([]ForeignKey, error)
 	GetForeignKeysReferencingTable(tableName string) ([]ForeignKey, error)
 	GetUniqueConstraints(tableName string) ([]string, error)
+	GetIndexes(tableName string) ([]IndexInfo, error)
+	GetColumnsInfo(tableName string) ([]ColumnInfo, error)
+	GetMaterializedViews() ([]string, error)
+	GetSequences() ([]string, error)
+	GetSequenceInfo(name string) (*SequenceInfo, error)
+	GetRoutines() ([]RoutineInfo, error)
+	GetDefinition(kind, name string) (string, error)
 	BuildUpdateStatement(
 		tableName, columnName, currentValue, pkColumn, pkValue string,
 	) string

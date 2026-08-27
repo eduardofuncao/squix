@@ -68,6 +68,56 @@ func TestTablesCommandRemoved(t *testing.T) {
 	}
 }
 
+func TestExploreOnelineFlagsCombinable(t *testing.T) {
+	env := Setup(t)
+	env.SeedData(
+		DefaultSchema+"CREATE VIEW adult_users AS SELECT id, name FROM users WHERE age >= 18;",
+		DefaultInserts,
+	)
+
+	stdout, _, exitCode := env.RunSquix("explore", "--oneline", "--tables", "--views")
+	if exitCode != 0 {
+		t.Fatalf("exit %d", exitCode)
+	}
+	if !strings.Contains(stdout, "users") {
+		t.Errorf("--tables --views should list tables:\n%s", stdout)
+	}
+	if !strings.Contains(stdout, "adult_users") {
+		t.Errorf("--tables --views should list views:\n%s", stdout)
+	}
+}
+
+func TestExploreOnelineUnsupportedArtifactsEmpty(t *testing.T) {
+	env := Setup(t)
+	env.SeedDefaults()
+
+	for _, flag := range []string{"--matviews", "--sequences", "--routines"} {
+		stdout, _, exitCode := env.RunSquix("explore", "--oneline", flag)
+		if exitCode != 0 {
+			t.Fatalf("explore %s exit %d", flag, exitCode)
+		}
+		if strings.TrimSpace(stdout) != "" {
+			t.Errorf("explore %s should be empty on sqlite:\n%s", flag, stdout)
+		}
+	}
+}
+
+func TestExploreOnelineTablesFlagExcludesOtherArtifacts(t *testing.T) {
+	env := Setup(t)
+	env.SeedData(
+		DefaultSchema+"CREATE VIEW adult_users AS SELECT id, name FROM users WHERE age >= 18;",
+		DefaultInserts,
+	)
+
+	stdout, _, exitCode := env.RunSquix("explore", "--oneline", "--tables")
+	if exitCode != 0 {
+		t.Fatalf("exit %d", exitCode)
+	}
+	if strings.Contains(stdout, "adult_users") {
+		t.Errorf("--tables should not list views:\n%s", stdout)
+	}
+}
+
 func TestExplainTable(t *testing.T) {
 	env := Setup(t)
 	env.SeedDefaults()

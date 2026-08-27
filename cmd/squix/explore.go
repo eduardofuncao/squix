@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -16,15 +17,30 @@ import (
 	"github.com/eduardofuncao/squix/internal/table"
 )
 
+const (
+	artifactTables    = "tables"
+	artifactViews     = "views"
+	artifactMatViews  = "matviews"
+	artifactSequences = "sequences"
+	artifactRoutines  = "routines"
+)
+
+var allArtifacts = []string{
+	artifactTables,
+	artifactViews,
+	artifactMatViews,
+	artifactSequences,
+	artifactRoutines,
+}
+
 type exploreFlags struct {
-	oneline    bool
-	tablesOnly bool
-	viewsOnly  bool
-	limit      int
+	oneline  bool
+	limit    int
+	selected map[string]bool
 }
 
 func parseExploreFlags() (exploreFlags, []string) {
-	flags := exploreFlags{}
+	flags := exploreFlags{selected: map[string]bool{}}
 	remainingArgs := []string{}
 	args := os.Args[2:]
 
@@ -33,10 +49,8 @@ func parseExploreFlags() (exploreFlags, []string) {
 		switch arg {
 		case "--oneline", "-o":
 			flags.oneline = true
-		case "--tables":
-			flags.tablesOnly = true
-		case "--views":
-			flags.viewsOnly = true
+		case "--tables", "--views", "--matviews", "--sequences", "--routines":
+			flags.selected[strings.TrimPrefix(arg, "--")] = true
 		case "--limit", "-l":
 			if i+1 < len(args) {
 				if parsed, err := strconv.Atoi(args[i+1]); err == nil {
@@ -52,6 +66,19 @@ func parseExploreFlags() (exploreFlags, []string) {
 	}
 
 	return flags, remainingArgs
+}
+
+func (f exploreFlags) artifactTypes() []string {
+	if len(f.selected) == 0 {
+		return allArtifacts
+	}
+	out := []string{}
+	for _, a := range allArtifacts {
+		if f.selected[a] {
+			out = append(out, a)
+		}
+	}
+	return out
 }
 
 func (a *App) handleExplore() {
@@ -89,30 +116,62 @@ func (a *App) handleExplore() {
 	}
 
 	if flags.oneline {
-		a.printTablesAndViews(conn, !flags.viewsOnly, !flags.tablesOnly)
+		a.printArtifacts(conn, flags.artifactTypes())
 		return
 	}
 
-	a.runExplorerLoop(conn, !flags.viewsOnly, !flags.tablesOnly)
+	a.runExplorerLoop(conn, flags.artifactTypes())
 }
 
-func (a *App) runExplorerLoop(conn db.DatabaseConnection, showTables, showViews bool) {
+func (a *App) runExplorerLoop(conn db.DatabaseConnection, artifactTypes []string) {
 	done := make(chan struct{})
 	go spinner.CircleWaitWithTimer(done)
 
-	var tables, views []string
-	var err error
+	want := func(t string) bool { return slices.Contains(artifactTypes, t) }
 
-	if showTables {
-		tables, err = conn.GetTables()
+	artifacts := explorer.Artifacts{}
+
+	if want(artifactTables) {
+		tables, err := conn.GetTables()
 		if err != nil {
 			printError("Could not list tables: %v", err)
 		}
+		artifacts.Tables = tables
 	}
-	if showViews {
-		views, err = conn.GetViews()
+	if want(artifactViews) {
+		views, err := conn.GetViews()
 		if err != nil {
 			printError("Could not list views: %v", err)
+		}
+		artifacts.Views = views
+	}
+	if want(artifactMatViews) {
+		matViews, err := conn.GetMaterializedViews()
+		if err != nil {
+			printWarning("Could not list materialized views: %v", err)
+		} else {
+			artifacts.MatViews = matViews
+		}
+	}
+	if want(artifactSequences) {
+		sequences, err := conn.GetSequences()
+		if err != nil {
+			printWarning("Could not list sequences: %v", err)
+		} else {
+			artifacts.Sequences = sequences
+		}
+	}
+	if want(artifactRoutines) {
+		routines, err := conn.GetRoutines()
+		if err != nil {
+			printWarning("Could not list routines: %v", err)
+		} else {
+			for _, r := range routines {
+				artifacts.Routines = append(artifacts.Routines, explorer.Routine{
+					Name: r.Name,
+					Kind: r.Kind,
+				})
+			}
 		}
 	}
 
@@ -120,8 +179,7 @@ func (a *App) runExplorerLoop(conn db.DatabaseConnection, showTables, showViews 
 
 	model := explorer.New(
 		conn,
-		tables,
-		views,
+		artifacts,
 		a.config.UIVisibility,
 		a.config.KeyMap,
 	)
@@ -137,9 +195,23 @@ func (a *App) runExplorerLoop(conn db.DatabaseConnection, showTables, showViews 
 
 		switch next.PendingAction() {
 		case explorer.ActionSelectAll:
-			a.openTableResults(conn, name, 0)
+			if a.openTableResults(conn, name, 0) == 0 {
+				model.SetStatusMessage(styles.Faint.Render(
+					fmt.Sprintf("%s is empty (0 rows)", name),
+				))
+			}
 		case explorer.ActionColumns:
-			a.openColumnsResults(conn, name)
+			if !a.openColumnsResults(conn, name) {
+				model.SetStatusMessage(styles.Faint.Render(
+					fmt.Sprintf("No columns found for %s", name),
+				))
+			}
+		case explorer.ActionIndexes:
+			if !a.openIndexesResults(conn, name) {
+				model.SetStatusMessage(styles.Faint.Render(
+					fmt.Sprintf("No indexes found for %s", name),
+				))
+			}
 		default:
 			return
 		}
@@ -153,11 +225,13 @@ func (a *App) handleReplExplore(conn db.DatabaseConnection, args []string) {
 		a.openTableResults(conn, args[0], 0)
 		return
 	}
-	a.runExplorerLoop(conn, true, true)
+	a.runExplorerLoop(conn, allArtifacts)
 }
 
-func (a *App) printTablesAndViews(conn db.DatabaseConnection, showTables, showViews bool) {
-	if showTables {
+func (a *App) printArtifacts(conn db.DatabaseConnection, artifactTypes []string) {
+	want := func(t string) bool { return slices.Contains(artifactTypes, t) }
+
+	if want(artifactTables) {
 		tables, err := conn.GetTables()
 		if err != nil {
 			printError("Could not list tables: %v", err)
@@ -167,7 +241,7 @@ func (a *App) printTablesAndViews(conn db.DatabaseConnection, showTables, showVi
 		}
 	}
 
-	if showViews {
+	if want(artifactViews) {
 		views, err := conn.GetViews()
 		if err != nil {
 			printError("Could not list views: %v", err)
@@ -176,9 +250,41 @@ func (a *App) printTablesAndViews(conn db.DatabaseConnection, showTables, showVi
 			fmt.Println(strings.TrimSpace(v))
 		}
 	}
+
+	if want(artifactMatViews) {
+		matViews, err := conn.GetMaterializedViews()
+		if err != nil {
+			printWarning("Could not list materialized views: %v", err)
+		}
+		for _, v := range matViews {
+			fmt.Println(strings.TrimSpace(v))
+		}
+	}
+
+	if want(artifactSequences) {
+		sequences, err := conn.GetSequences()
+		if err != nil {
+			printWarning("Could not list sequences: %v", err)
+		}
+		for _, s := range sequences {
+			fmt.Println(strings.TrimSpace(s))
+		}
+	}
+
+	if want(artifactRoutines) {
+		routines, err := conn.GetRoutines()
+		if err != nil {
+			printWarning("Could not list routines: %v", err)
+		}
+		for _, r := range routines {
+			fmt.Println(strings.TrimSpace(r.Name))
+		}
+	}
 }
 
-func (a *App) openTableResults(conn db.DatabaseConnection, tableName string, limit int) {
+// openTableResults renders SELECT * for the given table and returns the
+// number of rows shown (0 when the table is empty)
+func (a *App) openTableResults(conn db.DatabaseConnection, tableName string, limit int) int {
 	sqlQuery := fmt.Sprintf("SELECT * FROM %s", tableName)
 	if limit <= 0 {
 		limit = a.config.DefaultRowLimit
@@ -200,34 +306,120 @@ func (a *App) openTableResults(conn db.DatabaseConnection, tableName string, lim
 
 	var onRerun func(string) error
 	onRerun = func(newSQL string) error {
-		return run.ExecuteSelect(newSQL, tableName, run.ExecutionParams{
+		_, err := run.ExecuteSelect(newSQL, tableName, run.ExecutionParams{
 			Query:      db.Query{Name: tableName, SQL: newSQL},
 			Connection: conn,
 			Config:     a.config,
 			OnRerun:    onRerun,
 		})
+		return err
 	}
 
-	if err := run.ExecuteSelect(sqlQuery, tableName, run.ExecutionParams{
+	rowsShown, err := run.ExecuteSelect(sqlQuery, tableName, run.ExecutionParams{
 		Query:        query,
 		Connection:   conn,
 		Config:       a.config,
 		SaveCallback: a.saveQueryFromTable,
 		OnRerun:      onRerun,
-	}); err != nil {
+	})
+	if err != nil {
 		printError("%v", err)
 	}
+	return rowsShown
 }
 
-func (a *App) openColumnsResults(conn db.DatabaseConnection, name string) {
+// openColumnsResults renders column metadata; returns false when nothing
+// was found so the caller can show feedback
+func (a *App) openColumnsResults(conn db.DatabaseConnection, name string) bool {
+	columnsInfo, err := conn.GetColumnsInfo(name)
+	if err != nil {
+		return a.openColumnsResultsLegacy(conn, name)
+	}
+	if len(columnsInfo) == 0 {
+		return false
+	}
+
+	pkSet := map[string]bool{}
+	uniqueSet := map[string]bool{}
+	fkMap := map[string]string{}
+	if metadata, mErr := conn.GetTableMetadata(name); mErr == nil && metadata != nil {
+		for _, pk := range metadata.PrimaryKeys {
+			pkSet[pk] = true
+		}
+		for _, uc := range metadata.UniqueConstraints {
+			uniqueSet[uc] = true
+		}
+		for _, fk := range metadata.ForeignKeys {
+			fkMap[strings.ToLower(fk.Column)] = fk.ReferencedTable + "." + fk.ReferencedColumn
+		}
+	}
+
+	columns := []string{"#", "column", "type", "nullable", "default", "constraints"}
+
+	data := make([][]string, 0, len(columnsInfo))
+	for i, col := range columnsInfo {
+		var parts []string
+		if pkSet[col.Name] {
+			parts = append(parts, "pk")
+		}
+		if col.AutoIncrement {
+			parts = append(parts, "autoinc")
+		}
+		if uniqueSet[col.Name] {
+			parts = append(parts, "unique")
+		}
+		if ref := fkMap[strings.ToLower(col.Name)]; ref != "" {
+			parts = append(parts, "fk→"+ref)
+		}
+
+		nullable := "NO"
+		if col.Nullable {
+			nullable = "YES"
+		}
+
+		data = append(data, []string{
+			strconv.Itoa(i + 1),
+			col.Name,
+			col.Type,
+			nullable,
+			col.Default,
+			strings.Join(parts, ", "),
+		})
+	}
+
+	vis := a.config.UIVisibility
+	vis.QuerySQL = false
+
+	q := db.Query{Name: fmt.Sprintf("%s columns", name)}
+
+	if _, err := table.Render(
+		columns,
+		nil,
+		data,
+		0,
+		conn,
+		"",
+		"",
+		q,
+		a.config.DefaultColumnWidth,
+		vis,
+		a.config.KeyMap,
+		nil,
+	); err != nil {
+		printError("Error rendering columns: %v", err)
+	}
+	return true
+}
+
+func (a *App) openColumnsResultsLegacy(conn db.DatabaseConnection, name string) bool {
 	metadata, err := conn.GetTableMetadata(name)
 	if err != nil {
 		fmt.Println(styles.Error.Render(fmt.Sprintf("Could not load columns for %s: %v", name, err)))
-		return
+		return false
 	}
 	if metadata == nil {
 		fmt.Println(styles.Error.Render(fmt.Sprintf("No metadata available for %s", name)))
-		return
+		return false
 	}
 
 	columns := []string{"column", "type", "pk", "fk", "unique"}
@@ -267,8 +459,7 @@ func (a *App) openColumnsResults(conn db.DatabaseConnection, name string) {
 		data = append(data, []string{col, typ, pkMark, fkRef, uniqueMark})
 	}
 	if len(data) == 0 {
-		fmt.Println(styles.Faint.Render(fmt.Sprintf("No columns found for %s", name)))
-		return
+		return false
 	}
 
 	vis := a.config.UIVisibility
@@ -292,6 +483,54 @@ func (a *App) openColumnsResults(conn db.DatabaseConnection, name string) {
 	); err != nil {
 		printError("Error rendering columns: %v", err)
 	}
+	return true
+}
+
+// openIndexesResults renders index metadata; returns false when nothing
+// was found so the caller can show feedback
+func (a *App) openIndexesResults(conn db.DatabaseConnection, name string) bool {
+	indexes, err := conn.GetIndexes(name)
+	if err != nil {
+		fmt.Println(styles.Error.Render(fmt.Sprintf("Could not load indexes for %s: %v", name, err)))
+		return false
+	}
+	if len(indexes) == 0 {
+		return false
+	}
+
+	columns := []string{"index", "columns", "unique", "definition"}
+
+	data := make([][]string, 0, len(indexes))
+	for _, idx := range indexes {
+		uniqueMark := ""
+		if idx.Unique {
+			uniqueMark = "✓"
+		}
+		data = append(data, []string{idx.Name, strings.Join(idx.Columns, ", "), uniqueMark, idx.Definition})
+	}
+
+	vis := a.config.UIVisibility
+	vis.QuerySQL = false
+
+	q := db.Query{Name: fmt.Sprintf("%s indexes", name)}
+
+	if _, err := table.Render(
+		columns,
+		nil,
+		data,
+		0,
+		conn,
+		"",
+		"",
+		q,
+		a.config.DefaultColumnWidth,
+		vis,
+		a.config.KeyMap,
+		nil,
+	); err != nil {
+		printError("Error rendering indexes: %v", err)
+	}
+	return true
 }
 
 var supportedFileTypes = map[string]bool{

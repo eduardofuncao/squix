@@ -340,6 +340,157 @@ func (s *SQLiteConnection) GetUniqueConstraints(tableName string) ([]string, err
 	return uniqueColumns, nil
 }
 
+func (s *SQLiteConnection) GetIndexes(tableName string) ([]IndexInfo, error) {
+	if s.db == nil {
+		return nil, fmt.Errorf("database not open")
+	}
+
+	indexListQuery := fmt.Sprintf("PRAGMA index_list(%s)", tableName)
+	indexRows, err := s.db.Query(indexListQuery)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query index list: %w", err)
+	}
+	defer indexRows.Close()
+
+	var indexes []IndexInfo
+	for indexRows.Next() {
+		var seq int
+		var name, origin string
+		var partial int
+		var uniqueSql sql.NullString
+
+		if err := indexRows.Scan(&seq, &name, &uniqueSql, &origin, &partial); err != nil {
+			continue
+		}
+
+		if origin == "pk" {
+			continue
+		}
+
+		indexInfoQuery := fmt.Sprintf("PRAGMA index_info(%s)", name)
+		infoRows, err := s.db.Query(indexInfoQuery)
+		if err != nil {
+			continue
+		}
+
+		var columns []string
+		for infoRows.Next() {
+			var infoSeq, cid int
+			var colName string
+			if err := infoRows.Scan(&infoSeq, &cid, &colName); err == nil && colName != "" {
+				columns = append(columns, colName)
+			}
+		}
+		infoRows.Close()
+
+		var def string
+		defQuery := `SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?`
+		if err := s.db.QueryRow(defQuery, name).Scan(&def); err == nil {
+			def = strings.TrimSpace(def)
+		}
+
+		indexes = append(indexes, IndexInfo{
+			Name:       name,
+			Columns:    columns,
+			Unique:     uniqueSql.Valid && uniqueSql.String == "1",
+			Definition: def,
+		})
+	}
+
+	return indexes, nil
+}
+
+func (s *SQLiteConnection) GetColumnsInfo(tableName string) ([]ColumnInfo, error) {
+	if s.db == nil {
+		return nil, fmt.Errorf("database not open")
+	}
+
+	autoIncrement := false
+	ddlQuery := `SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?`
+	ddlRow := s.db.QueryRow(ddlQuery, tableName)
+	var ddl string
+	if err := ddlRow.Scan(&ddl); err == nil &&
+		strings.Contains(strings.ToUpper(ddl), "AUTOINCREMENT") {
+		autoIncrement = true
+	}
+
+	query := fmt.Sprintf("PRAGMA table_info(%s)", tableName)
+	rows, err := s.db.Query(query)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query table info: %w", err)
+	}
+	defer rows.Close()
+
+	var columns []ColumnInfo
+	for rows.Next() {
+		var cid int
+		var name, colType string
+		var notNull, pk int
+		var dfltValue sql.NullString
+
+		if err := rows.Scan(&cid, &name, &colType, &notNull, &dfltValue, &pk); err != nil {
+			return nil, fmt.Errorf("failed to scan columns info: %w", err)
+		}
+
+		col := ColumnInfo{
+			Name:          name,
+			Type:          colType,
+			Nullable:      notNull == 0 && pk == 0,
+			AutoIncrement: autoIncrement && pk == 1,
+		}
+		if dfltValue.Valid {
+			col.Default = dfltValue.String
+		}
+		columns = append(columns, col)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to scan columns info: %w", err)
+	}
+
+	return columns, nil
+}
+
+func (s *SQLiteConnection) GetMaterializedViews() ([]string, error) {
+	return nil, nil
+}
+
+func (s *SQLiteConnection) GetSequences() ([]string, error) {
+	return nil, nil
+}
+
+func (s *SQLiteConnection) GetRoutines() ([]RoutineInfo, error) {
+	return nil, nil
+}
+
+func (s *SQLiteConnection) GetDefinition(kind, name string) (string, error) {
+	if s.db == nil {
+		return "", fmt.Errorf("database not open")
+	}
+
+	if kind == "routine" {
+		return "", fmt.Errorf("sqlite does not support stored procedures or functions")
+	}
+
+	rows, err := s.db.Query(
+		`SELECT sql FROM sqlite_master WHERE name = ? AND type IN ('table', 'view')`,
+		name,
+	)
+	if err != nil {
+		return "", fmt.Errorf("failed to query definition: %w", err)
+	}
+	defer rows.Close()
+
+	if rows.Next() {
+		var sql string
+		if err := rows.Scan(&sql); err == nil {
+			return strings.TrimSpace(sql), nil
+		}
+		return "", fmt.Errorf("failed to scan definition: %w", err)
+	}
+
+	return "", fmt.Errorf("no definition found for %s", name)
+}
+
 func (s *SQLiteConnection) BuildUpdateStatement(
 	tableName, columnName, currentValue, pkColumn, pkValue string,
 ) string {

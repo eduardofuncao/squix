@@ -21,6 +21,38 @@ type ForeignKey struct {
 	ReferencedColumn string
 }
 
+type IndexInfo struct {
+	Name       string
+	Columns    []string
+	Unique     bool
+	Definition string
+}
+
+type ColumnInfo struct {
+	Name          string
+	Type          string
+	Nullable      bool
+	Default       string
+	AutoIncrement bool
+}
+
+type RoutineInfo struct {
+	Name string
+	Kind string
+}
+
+type SequenceInfo struct {
+	LastValue   string
+	StartValue  string
+	Increment   string
+	MinValue    string
+	MaxValue    string
+	CacheSize   string
+	Cycle       string
+	OwnerTable  string
+	OwnerColumn string
+}
+
 func ExtractTableNameFromSQL(sqlQuery string) string {
 	normalized := strings.Join(strings.Fields(strings.ToLower(sqlQuery)), " ")
 

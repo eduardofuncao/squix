@@ -64,15 +64,17 @@ Press `H` to open a categorized keyboard shortcuts reference. The overlay is con
 
 ## Schema Explorer
 
-`squix explore` opens an interactive schema explorer with foldable Tables and Views sections (expanded by default).
+`squix explore` opens an interactive schema explorer with foldable sections for Tables, Views, Materialized Views, Sequences and Routines (empty sections are hidden).
 
 | Key | Action |
 |-----|--------|
 | `j`, `↓`, `k`, `↑` | Move selection |
 | `g` / `G` | Jump to top / bottom |
 | `Ctrl+u`, `Ctrl+d` | Page up / down |
-| `enter` | Run `SELECT *` on selected table/view |
+| `enter` | Run `SELECT *` on selected table/view/matview |
 | `c` | Show columns metadata in the results view |
+| `i` | Show indexes in the results view |
+| `d` | Open CREATE statement / routine source in `$EDITOR` |
 | `r` | Show relationships tree (scrollable panel) |
 | `Tab` | Fold/unfold current section |
 | `/` | Search items |
@@ -109,6 +111,7 @@ Keybindings are resolved per **mode** — different views can bind the same key 
 | `detail` | Cell detail view (opened with `Enter`) |
 | `help` | Help overlay |
 | `explorer` | Schema explorer list view |
+| `explorer_relations` | Explorer relationships panel |
 
 Unknown action names print a warning at startup. Conflicting keys within the same mode also print a warning.
 
@@ -154,5 +157,7 @@ Unknown action names print a warning at startup. Conflicting keys within the sam
 | `help_close` | `H`, `q`, `esc` | Close help overlay |
 | `explorer_select` | `enter` | SELECT * from selected item (explorer) |
 | `explorer_columns` | `c` | Show columns metadata (explorer) |
+| `explorer_indexes` | `i` | Show indexes (explorer) |
+| `explorer_definition` | `d` | Open definition in `$EDITOR` (explorer) |
 | `explorer_relations` | `r` | Show relationships tree (explorer) |
 | `explorer_toggle_fold` | `tab` | Fold/unfold current section (explorer) |

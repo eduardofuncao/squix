@@ -55,7 +55,7 @@ func (m Model) deleteRow() (tea.Model, tea.Cmd) {
 	rowToDelete := m.selectedRow
 
 	// Build command with cursor at WHERE clause
-	cmd := buildEditorCommand(editorCmd, tmpPath, content, CursorAtWhereClause)
+	cmd := editor.BuildCommand(editorCmd, tmpPath, content, editor.CursorAtWhereClause)
 
 	return m, tea.ExecProcess(cmd, func(err error) tea.Msg {
 		// Check if file was modified

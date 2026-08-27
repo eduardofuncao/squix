@@ -167,6 +167,110 @@ func (c *ClickHouseConnection) GetUniqueConstraints(tableName string) ([]string,
 	return []string{}, nil
 }
 
+func (c *ClickHouseConnection) GetIndexes(tableName string) ([]IndexInfo, error) {
+	return nil, nil
+}
+
+func (c *ClickHouseConnection) GetColumnsInfo(tableName string) ([]ColumnInfo, error) {
+	if c.db == nil {
+		return nil, fmt.Errorf("database is not open")
+	}
+
+	query := `
+		SELECT name,
+		       type,
+		       type LIKE 'Nullable(%',
+		       COALESCE(default_expression, ''),
+		       default_kind = 'auto_increment'
+		FROM system.columns
+		WHERE table = ?
+		  AND database = currentDatabase()
+		ORDER BY position
+	`
+
+	rows, err := c.db.Query(query, tableName)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query columns info: %w", err)
+	}
+	defer rows.Close()
+
+	var columns []ColumnInfo
+	for rows.Next() {
+		var col ColumnInfo
+		if err := rows.Scan(&col.Name, &col.Type, &col.Nullable, &col.Default, &col.AutoIncrement); err != nil {
+			return nil, fmt.Errorf("failed to scan columns info: %w", err)
+		}
+		columns = append(columns, col)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to scan columns info: %w", err)
+	}
+
+	return columns, nil
+}
+
+func (c *ClickHouseConnection) GetMaterializedViews() ([]string, error) {
+	if c.db == nil {
+		return nil, fmt.Errorf("database not open")
+	}
+
+	rows, err := c.db.Query(`
+		SELECT name
+		FROM system.tables
+		WHERE database = currentDatabase()
+		  AND engine = 'MaterializedView'
+		ORDER BY name
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query materialized views: %w", err)
+	}
+	defer rows.Close()
+
+	var views []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err == nil {
+			views = append(views, name)
+		}
+	}
+
+	return views, nil
+}
+
+func (c *ClickHouseConnection) GetSequences() ([]string, error) {
+	return nil, nil
+}
+
+func (c *ClickHouseConnection) GetRoutines() ([]RoutineInfo, error) {
+	return nil, nil
+}
+
+func (c *ClickHouseConnection) GetDefinition(kind, name string) (string, error) {
+	if c.db == nil {
+		return "", fmt.Errorf("database not open")
+	}
+
+	if kind == "routine" {
+		return "", fmt.Errorf("clickhouse does not support stored procedures or functions")
+	}
+
+	rows, err := c.db.Query(fmt.Sprintf("SHOW CREATE TABLE `%s`", name))
+	if err != nil {
+		return "", fmt.Errorf("failed to query definition: %w", err)
+	}
+	defer rows.Close()
+
+	if rows.Next() {
+		var def string
+		if err := rows.Scan(&def); err == nil {
+			return def, nil
+		}
+		return "", fmt.Errorf("failed to scan definition: %w", err)
+	}
+
+	return "", fmt.Errorf("no definition found for %s", name)
+}
+
 func (c *ClickHouseConnection) GetInfoSQL(infoType string) string {
 	database := c.Schema
 	if database == "" {
@@ -182,7 +286,7 @@ func (c *ClickHouseConnection) GetInfoSQL(infoType string) string {
 		       engine as owner
 		FROM system.tables
 		WHERE database = %s
-		  AND engine != 'View'
+		  AND engine NOT IN ('View', 'MaterializedView')
 		ORDER BY database, name`, database)
 	case "views":
 		return fmt.Sprintf(`SELECT database as schema,
@@ -206,7 +310,7 @@ func (c *ClickHouseConnection) GetTables() ([]string, error) {
 		SELECT name
 		FROM system.tables
 		WHERE database = currentDatabase()
-		  AND engine != 'View'
+		  AND engine NOT IN ('View', 'MaterializedView')
 		ORDER BY name
 	`
 

@@ -26,8 +26,8 @@ func (m Model) View() tea.View {
 		return tea.NewView(m.renderHelpOverlay())
 	}
 
-	if m.relationsMode {
-		return tea.NewView(m.renderRelationsPanel())
+	if m.panelKind != "" {
+		return tea.NewView(m.renderPanel())
 	}
 
 	return tea.NewView(m.renderListView())
@@ -49,7 +49,7 @@ func (m Model) renderListView() string {
 	b.WriteString("\n")
 
 	if m.numRows() == 0 {
-		b.WriteString(styles.Faint.Render("No tables or views found"))
+		b.WriteString(styles.Faint.Render("No database artifacts found"))
 	}
 
 	endRow := min(m.offsetY+m.visibleRows, m.numRows())
@@ -87,6 +87,11 @@ func (m Model) renderRow(idx int) string {
 
 	item := m.sections[r.section].items[r.item]
 	prefix := "  "
+	if sec := m.sections[r.section]; sec.kind == "routine" {
+		if k := sec.kinds[item]; k != "" {
+			item += " " + styles.Faint.Render("("+k+")")
+		}
+	}
 	switch {
 	case selected:
 		return styles.TableSelected.Render(prefix + item)
@@ -126,8 +131,10 @@ func (m Model) renderListFooter() string {
 			parts = append(parts, styles.TableHeader.Render(key)+":"+styles.Faint.Render(desc))
 		}
 		addEntry(km.FirstKey(config.ActionMoveUp)+km.FirstKey(config.ActionMoveDown), "↑↓")
-		addEntry(km.FirstKey(config.ActionExplorerSelect), "select *")
+		addEntry(km.FirstKey(config.ActionExplorerSelect), "open")
 		addEntry(km.FirstKey(config.ActionExplorerColumns), "columns")
+		addEntry(km.FirstKey(config.ActionExplorerIndexes), "indexes")
+		addEntry(km.FirstKey(config.ActionExplorerDefinition), "definition")
 		addEntry(km.FirstKey(config.ActionExplorerRelations), "relations")
 		addEntry(km.FirstKey(config.ActionExplorerToggleFold), "fold")
 		addEntry(km.FirstKey(config.ActionSearch), "search")
@@ -142,27 +149,27 @@ func (m Model) renderListFooter() string {
 	return b.String()
 }
 
-func (m Model) renderRelationsPanel() string {
+func (m Model) renderPanel() string {
 	var b strings.Builder
 
 	loadingLine := ""
-	if m.relationsLoading {
+	if m.panelLoading {
 		stage := spinner.Stages[m.spinnerFrame%len(spinner.Stages)]
-		elapsed := time.Since(m.relationsLoadStart).Seconds()
+		elapsed := time.Since(m.panelLoadStart).Seconds()
 		loadingLine = styles.Success.Render(stage) + fmt.Sprintf(" %.2fs", elapsed)
 	}
 
-	lines := m.relationsLines()
-	availableHeight := m.relationsViewportHeight()
+	lines := m.panelLines()
+	availableHeight := m.panelViewportHeight()
 	panelHeight := min(len(lines), availableHeight)
 	if panelHeight < 1 {
 		panelHeight = 1
 	}
 
-	start := m.relationsScroll
+	start := m.panelScroll
 	end := min(start+panelHeight, len(lines))
 
-	titleText := fmt.Sprintf("◆ relationships · %s (depth %d)", m.relationsTarget, relationsDepth)
+	titleText := fmt.Sprintf("◆ %s · %s", m.panelTitle(), m.panelTarget)
 	panelWidth := lipgloss.Width(titleText)
 	maxLineWidth := max(m.width-2, 20)
 
@@ -175,15 +182,18 @@ func (m Model) renderRelationsPanel() string {
 		}
 	}
 	scrollInfo := ""
-	if !m.relationsLoading && len(lines) > panelHeight {
+	if !m.panelLoading && len(lines) > panelHeight {
 		scrollInfo = fmt.Sprintf(" [%d-%d of %d]", start+1, end, len(lines))
 	}
 	km := m.keyMap
 	footerText := ""
-	if !m.relationsLoading {
-		footerText = km.FirstKey(config.ActionMoveDown) + "/" +
-			km.FirstKey(config.ActionMoveUp) + " scroll" + scrollInfo +
-			"  " + km.DisplayKeys(config.ActionQuit) + " close"
+	if !m.panelLoading {
+		footerText = styles.TableHeader.Render(
+			km.FirstKey(config.ActionMoveDown)+"/"+km.FirstKey(config.ActionMoveUp),
+		) + ":" + styles.Faint.Render("scroll") +
+			styles.Faint.Render(scrollInfo) +
+			"  " + styles.TableHeader.Render(km.DisplayKeys(config.ActionQuit)) + ":" +
+			styles.Faint.Render("close")
 	}
 
 	panelWidth = min(max(panelWidth+2, 24), max(m.width-1, 1))
@@ -193,7 +203,7 @@ func (m Model) renderRelationsPanel() string {
 
 	b.WriteString(styles.Separator.Render(strings.Repeat("─", panelWidth)))
 
-	if m.relationsLoading {
+	if m.panelLoading {
 		b.WriteString("\n")
 		b.WriteString(loadingLine)
 	} else {
@@ -203,12 +213,26 @@ func (m Model) renderRelationsPanel() string {
 		}
 	}
 
+	b.WriteString("\n")
 	b.WriteString(footerText)
 
 	return b.String()
 }
 
-func (m Model) relationsViewportHeight() int {
+func (m Model) panelTitle() string {
+	switch m.panelKind {
+	case "definition":
+		return "definition"
+	case "relations":
+		return fmt.Sprintf("relationships (depth %d)", relationsDepth)
+	case "sequence-info":
+		return "sequence"
+	default:
+		return "panel"
+	}
+}
+
+func (m Model) panelViewportHeight() int {
 	h := m.height - 3
 	if h < 3 {
 		h = 3
@@ -216,8 +240,14 @@ func (m Model) relationsViewportHeight() int {
 	return h
 }
 
-func (m Model) relationsLines() []string {
-	return strings.Split(m.relationsText, "\n")
+// panelLines splits the panel text, dropping trailing empty lines so the
+// footer always renders on its own line after the content
+func (m Model) panelLines() []string {
+	lines := strings.Split(m.panelText, "\n")
+	for len(lines) > 0 && strings.TrimSpace(lines[len(lines)-1]) == "" {
+		lines = lines[:len(lines)-1]
+	}
+	return lines
 }
 
 func truncateANSI(line string, width int) string {
@@ -249,8 +279,10 @@ func (m Model) renderHelpOverlay() string {
 			{km.DisplayKeys(config.ActionPageDown), "Page down"},
 		}},
 		{"Actions", []keyBind{
-			{km.DisplayKeys(config.ActionExplorerSelect), "SELECT * from item"},
+			{km.DisplayKeys(config.ActionExplorerSelect), "Open item (SELECT *, definition, sequence info)"},
 			{km.DisplayKeys(config.ActionExplorerColumns), "Show columns metadata"},
+			{km.DisplayKeys(config.ActionExplorerIndexes), "Show indexes"},
+			{km.DisplayKeys(config.ActionExplorerDefinition), "Open definition in $EDITOR"},
 			{km.DisplayKeys(config.ActionExplorerRelations), "Show relationships tree"},
 			{km.DisplayKeys(config.ActionExplorerToggleFold), "Fold/unfold section"},
 		}},

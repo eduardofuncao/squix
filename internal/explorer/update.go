@@ -10,8 +10,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
 		return m.handleKeyPress(msg)
-	case relationsTreeMsg:
-		return m.handleRelationsTree(msg), nil
+	case panelMsg:
+		return m.handlePanelMsg(msg)
 	case spinnerTickMsg:
 		return m.handleSpinnerTick(), m.spinCmd()
 	case tea.WindowSizeMsg:
@@ -35,8 +35,8 @@ func (m Model) handleKeyPress(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
-	if m.relationsMode {
-		return m.handleRelationsKeyPress(key)
+	if m.panelKind != "" {
+		return m.handlePanelKeyPress(key)
 	}
 
 	if m.searchMode {
@@ -76,11 +76,18 @@ func (m Model) handleKeyPress(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.pageDown(), nil
 
 	case config.ActionExplorerSelect:
-		return m.selectForQuery(ActionSelectAll)
+		if m.cursorOnHeader() {
+			return m.toggleFold(), nil
+		}
+		return m.defaultSelectAction()
 	case config.ActionExplorerColumns:
 		return m.selectForQuery(ActionColumns)
+	case config.ActionExplorerIndexes:
+		return m.selectForQuery(ActionIndexes)
 	case config.ActionExplorerRelations:
 		return m.openRelations()
+	case config.ActionExplorerDefinition:
+		return m.openDefinition()
 	case config.ActionExplorerToggleFold:
 		return m.toggleFold(), nil
 
@@ -95,15 +102,48 @@ func (m Model) handleKeyPress(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+// defaultSelectAction picks the most useful action for the kind of item
+// under the cursor so that enter always does something sensible
+func (m Model) defaultSelectAction() (tea.Model, tea.Cmd) {
+	kind, ok := m.currentSectionKind()
+	if !ok {
+		return m, nil
+	}
+	switch kind {
+	case "routine":
+		return m.openDefinition()
+	case "sequence":
+		return m.openSequenceInfo()
+	default:
+		return m.selectForQuery(ActionSelectAll)
+	}
+}
+
 func (m Model) selectForQuery(action PendingAction) (tea.Model, tea.Cmd) {
 	name, ok := m.selectedItemName()
 	if !ok {
-		m.statusMessage = styles.Faint.Render("Select a table or view first")
+		return m, nil
+	}
+	kind, ok := m.currentSectionKind()
+	if !ok || !actionAllowed(kind, action) {
+		m.statusMessage = styles.Faint.Render("Not available for this item")
 		return m, nil
 	}
 	m.pendingAction = action
 	m.selectedTable = name
 	return m, tea.Quit
+}
+
+// actionAllowed reports whether the pending action makes sense for the kind
+// of item under the cursor (e.g. indexes only exist on tables and
+// materialized views)
+func actionAllowed(kind string, action PendingAction) bool {
+	switch action {
+	case ActionIndexes:
+		return indexableKind(kind)
+	default:
+		return queryableKind(kind)
+	}
 }
 
 func (m Model) moveUp() Model {

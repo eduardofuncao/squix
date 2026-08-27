@@ -348,6 +348,163 @@ func (s *SnowflakeConnection) GetInfoSQL(infoType string) string {
 	}
 }
 
+func (s *SnowflakeConnection) GetIndexes(tableName string) ([]IndexInfo, error) {
+	return nil, nil
+}
+
+func (s *SnowflakeConnection) GetColumnsInfo(tableName string) ([]ColumnInfo, error) {
+	if s.db == nil {
+		return nil, fmt.Errorf("database is not open")
+	}
+
+	query := `
+		SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE = 'YES', COALESCE(COLUMN_DEFAULT, '')
+		FROM INFORMATION_SCHEMA.COLUMNS
+		WHERE TABLE_NAME = ?
+		ORDER BY ORDINAL_POSITION
+	`
+
+	rows, err := s.db.Query(query, strings.ToUpper(tableName))
+	if err != nil {
+		return nil, fmt.Errorf("failed to query columns info: %w", err)
+	}
+	defer rows.Close()
+
+	var columns []ColumnInfo
+	for rows.Next() {
+		var col ColumnInfo
+		if err := rows.Scan(&col.Name, &col.Type, &col.Nullable, &col.Default); err != nil {
+			return nil, fmt.Errorf("failed to scan columns info: %w", err)
+		}
+		columns = append(columns, col)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to scan columns info: %w", err)
+	}
+
+	return columns, nil
+}
+
+func (s *SnowflakeConnection) GetMaterializedViews() ([]string, error) {
+	if s.db == nil {
+		return nil, fmt.Errorf("database is not open")
+	}
+
+	rows, err := s.db.Query(`
+		SELECT TABLE_NAME
+		FROM INFORMATION_SCHEMA.TABLES
+		WHERE TABLE_TYPE = 'MATERIALIZED VIEW'
+		ORDER BY TABLE_NAME
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query materialized views: %w", err)
+	}
+	defer rows.Close()
+
+	var views []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err == nil {
+			views = append(views, name)
+		}
+	}
+
+	return views, nil
+}
+
+func (s *SnowflakeConnection) GetSequences() ([]string, error) {
+	if s.db == nil {
+		return nil, fmt.Errorf("database is not open")
+	}
+
+	rows, err := s.db.Query(`
+		SELECT SEQUENCE_NAME
+		FROM INFORMATION_SCHEMA.SEQUENCES
+		ORDER BY SEQUENCE_NAME
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query sequences: %w", err)
+	}
+	defer rows.Close()
+
+	var sequences []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err == nil {
+			sequences = append(sequences, name)
+		}
+	}
+
+	return sequences, nil
+}
+
+func (s *SnowflakeConnection) GetRoutines() ([]RoutineInfo, error) {
+	if s.db == nil {
+		return nil, fmt.Errorf("database is not open")
+	}
+
+	rows, err := s.db.Query(`
+		SELECT PROCEDURE_NAME, 'procedure' FROM INFORMATION_SCHEMA.PROCEDURES
+		UNION ALL
+		SELECT FUNCTION_NAME, 'function' FROM INFORMATION_SCHEMA.FUNCTIONS
+		ORDER BY 1
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query routines: %w", err)
+	}
+	defer rows.Close()
+
+	var routines []RoutineInfo
+	for rows.Next() {
+		var r RoutineInfo
+		if err := rows.Scan(&r.Name, &r.Kind); err == nil {
+			routines = append(routines, r)
+		}
+	}
+
+	return routines, nil
+}
+
+func (s *SnowflakeConnection) GetDefinition(kind, name string) (string, error) {
+	if s.db == nil {
+		return "", fmt.Errorf("database is not open")
+	}
+
+	upperName := strings.ToUpper(name)
+	objectType := ""
+
+	switch kind {
+	case "routine":
+		var n string
+		if err := s.db.QueryRow(
+			`SELECT PROCEDURE_NAME FROM INFORMATION_SCHEMA.PROCEDURES WHERE PROCEDURE_NAME = ?`,
+			upperName,
+		).Scan(&n); err == nil {
+			objectType = "PROCEDURE"
+		} else if err := s.db.QueryRow(
+			`SELECT FUNCTION_NAME FROM INFORMATION_SCHEMA.FUNCTIONS WHERE FUNCTION_NAME = ?`,
+			upperName,
+		).Scan(&n); err == nil {
+			objectType = "FUNCTION"
+		} else {
+			return "", fmt.Errorf("routine not found: %s", upperName)
+		}
+	case "table", "view", "matview":
+		objectType = "TABLE"
+	default:
+		return "", fmt.Errorf("unsupported kind: %s", kind)
+	}
+
+	var def string
+	if err := s.db.QueryRow(
+		`SELECT GET_DDL(?, ?)`,
+		objectType, upperName,
+	).Scan(&def); err != nil {
+		return "", fmt.Errorf("failed to generate DDL: %w", err)
+	}
+	return def, nil
+}
+
 func (s *SnowflakeConnection) GetTables() ([]string, error) {
 	if s.db == nil {
 		return nil, fmt.Errorf("database is not open")

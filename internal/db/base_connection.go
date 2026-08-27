@@ -63,6 +63,38 @@ func (b *BaseConnection) GetForeignKeysReferencingTable(tableName string) ([]For
 	return []ForeignKey{}, errors.New("GetForeignKeysReferencingTable() not implemented for base connection")
 }
 
+func (b *BaseConnection) GetUniqueConstraints(tableName string) ([]string, error) {
+	return nil, errors.New("GetUniqueConstraints() not implemented for base connection")
+}
+
+func (b *BaseConnection) GetIndexes(tableName string) ([]IndexInfo, error) {
+	return nil, errors.New("GetIndexes() not implemented for base connection")
+}
+
+func (b *BaseConnection) GetColumnsInfo(tableName string) ([]ColumnInfo, error) {
+	return nil, errors.New("GetColumnsInfo() not implemented for base connection")
+}
+
+func (b *BaseConnection) GetMaterializedViews() ([]string, error) {
+	return nil, errors.New("GetMaterializedViews() not implemented for base connection")
+}
+
+func (b *BaseConnection) GetSequences() ([]string, error) {
+	return nil, errors.New("GetSequences() not implemented for base connection")
+}
+
+func (b *BaseConnection) GetSequenceInfo(name string) (*SequenceInfo, error) {
+	return nil, errors.New("GetSequenceInfo() not implemented for base connection")
+}
+
+func (b *BaseConnection) GetRoutines() ([]RoutineInfo, error) {
+	return nil, errors.New("GetRoutines() not implemented for base connection")
+}
+
+func (b *BaseConnection) GetDefinition(kind, name string) (string, error) {
+	return "", errors.New("GetDefinition() not implemented for base connection")
+}
+
 func (b *BaseConnection) BuildUpdateStatement(
 	tableName, columnName, currentValue, pkColumn, pkValue string,
 ) string {

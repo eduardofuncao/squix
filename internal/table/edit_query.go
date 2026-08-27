@@ -33,7 +33,7 @@ func (m Model) editAndRerunQuery() (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
-	cmd := buildEditorCommand(editorCmd, tmpPath, m.currentQuery.SQL, CursorAtEndOfFile)
+	cmd := editor.BuildCommand(editorCmd, tmpPath, m.currentQuery.SQL, editor.CursorAtEndOfFile)
 
 	return m, tea.ExecProcess(cmd, func(err error) tea.Msg {
 		// Check if file was modified

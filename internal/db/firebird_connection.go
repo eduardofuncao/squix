@@ -337,6 +337,170 @@ func (f *FirebirdConnection) GetTableMetadata(tableName string) (*TableMetadata,
 	return metadata, nil
 }
 
+func (f *FirebirdConnection) GetIndexes(tableName string) ([]IndexInfo, error) {
+	if f.db == nil {
+		return nil, fmt.Errorf("database not initialized")
+	}
+
+	query := `
+		SELECT TRIM(IDX.RDB$INDEX_NAME),
+		       TRIM(SEG.RDB$FIELD_NAME),
+		       IDX.RDB$UNIQUE_FLAG
+		FROM RDB$INDICES IDX
+		JOIN RDB$INDEX_SEGMENTS SEG ON IDX.RDB$INDEX_NAME = SEG.RDB$INDEX_NAME
+		WHERE TRIM(IDX.RDB$RELATION_NAME) = ?
+		  AND IDX.RDB$SYSTEM_FLAG = 0
+		  AND NOT EXISTS (
+			SELECT 1 FROM RDB$RELATION_CONSTRAINTS RC
+			WHERE RC.RDB$INDEX_NAME = IDX.RDB$INDEX_NAME
+			  AND RC.RDB$CONSTRAINT_TYPE = 'PRIMARY KEY'
+		  )
+		ORDER BY IDX.RDB$INDEX_NAME, SEG.RDB$FIELD_POSITION
+	`
+
+	rows, err := f.db.Query(query, strings.ToUpper(tableName))
+	if err != nil {
+		return nil, fmt.Errorf("failed to query indexes: %w", err)
+	}
+	defer rows.Close()
+
+	var indexes []IndexInfo
+	byName := make(map[string]*IndexInfo)
+	for rows.Next() {
+		var name, col string
+		var uniqueFlag int
+		if err := rows.Scan(&name, &col, &uniqueFlag); err != nil {
+			continue
+		}
+		idx, ok := byName[name]
+		if !ok {
+			idx = &IndexInfo{Name: name, Unique: uniqueFlag == 1}
+			byName[name] = idx
+			indexes = append(indexes, *idx)
+		}
+		idx.Columns = append(idx.Columns, col)
+		indexes[len(indexes)-1] = *idx
+	}
+
+	return indexes, nil
+}
+
+func (f *FirebirdConnection) GetColumnsInfo(tableName string) ([]ColumnInfo, error) {
+	if f.db == nil {
+		return nil, fmt.Errorf("database not initialized")
+	}
+
+	colQuery := f.GetInfoSQL("columns")
+	rows, err := f.db.Query(colQuery, strings.ToUpper(tableName))
+	if err != nil {
+		return nil, fmt.Errorf("failed to get columns: %w", err)
+	}
+	defer rows.Close()
+
+	var columns []ColumnInfo
+	for rows.Next() {
+		var colName, dataType string
+		var nullable sql.NullInt64
+		var charLen int
+
+		if err := rows.Scan(&colName, &dataType, &nullable, &charLen); err != nil {
+			return nil, fmt.Errorf("failed to scan columns info: %w", err)
+		}
+
+		columns = append(columns, ColumnInfo{
+			Name:     colName,
+			Type:     dataType,
+			Nullable: !nullable.Valid,
+		})
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to scan columns info: %w", err)
+	}
+
+	return columns, nil
+}
+
+func (f *FirebirdConnection) GetMaterializedViews() ([]string, error) {
+	return nil, nil
+}
+
+func (f *FirebirdConnection) GetSequences() ([]string, error) {
+	if f.db == nil {
+		return nil, fmt.Errorf("database not initialized")
+	}
+
+	rows, err := f.db.Query(`
+		SELECT RDB$GENERATOR_NAME
+		FROM RDB$GENERATORS
+		WHERE RDB$SYSTEM_FLAG = 0
+		ORDER BY RDB$GENERATOR_NAME
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query sequences: %w", err)
+	}
+	defer rows.Close()
+
+	var sequences []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err == nil {
+			sequences = append(sequences, name)
+		}
+	}
+
+	return sequences, nil
+}
+
+func (f *FirebirdConnection) GetSequenceInfo(name string) (*SequenceInfo, error) {
+	if f.db == nil {
+		return nil, fmt.Errorf("database not initialized")
+	}
+
+	// Generators are read with GEN_ID(..., 0); the name comes from
+	// RDB$GENERATORS so only quotes need escaping.
+	safe := strings.ReplaceAll(strings.TrimSpace(name), "'", "")
+	var value any
+	err := f.db.QueryRow(
+		fmt.Sprintf(`SELECT GEN_ID(%s, 0) FROM RDB$DATABASE`, safe),
+	).Scan(&value)
+	if err != nil {
+		return nil, fmt.Errorf("no sequence found for %s: %w", name, err)
+	}
+
+	info := &SequenceInfo{}
+	if value != nil {
+		info.LastValue = fmt.Sprintf("%v", value)
+	}
+	return info, nil
+}
+
+func (f *FirebirdConnection) GetRoutines() ([]RoutineInfo, error) {
+	if f.db == nil {
+		return nil, fmt.Errorf("database not initialized")
+	}
+
+	rows, err := f.db.Query(`
+		SELECT TRIM(RDB$PROCEDURE_NAME), 'procedure'
+		FROM RDB$PROCEDURES
+		WHERE RDB$SYSTEM_FLAG = 0
+		ORDER BY RDB$PROCEDURE_NAME
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query routines: %w", err)
+	}
+	defer rows.Close()
+
+	var routines []RoutineInfo
+	for rows.Next() {
+		var r RoutineInfo
+		if err := rows.Scan(&r.Name, &r.Kind); err == nil {
+			routines = append(routines, r)
+		}
+	}
+
+	return routines, nil
+}
+
 func (f *FirebirdConnection) BuildDeleteStatement(tableName, primaryKeyCol, pkValue string) string {
 	return fmt.Sprintf("DELETE FROM %s WHERE %s = '%s'", tableName, primaryKeyCol, pkValue)
 }

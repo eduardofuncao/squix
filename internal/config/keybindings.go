@@ -52,6 +52,8 @@ const (
 
 	ActionExplorerSelect     Action = "explorer_select"
 	ActionExplorerColumns    Action = "explorer_columns"
+	ActionExplorerIndexes    Action = "explorer_indexes"
+	ActionExplorerDefinition Action = "explorer_definition"
 	ActionExplorerRelations  Action = "explorer_relations"
 	ActionExplorerToggleFold Action = "explorer_toggle_fold"
 
@@ -93,7 +95,7 @@ var modeActions = map[Mode][]Action{
 		ActionPageUp, ActionPageDown,
 		ActionSearch, ActionNextMatch, ActionPrevMatch,
 		ActionExplorerSelect,
-		ActionExplorerColumns, ActionExplorerRelations, ActionExplorerToggleFold,
+		ActionExplorerColumns, ActionExplorerIndexes, ActionExplorerDefinition, ActionExplorerRelations, ActionExplorerToggleFold,
 		ActionHelp, ActionToggleFooter, ActionQuit,
 	},
 	ModeExplorerRelations: {
@@ -146,6 +148,8 @@ var DefaultKeybindings = map[Action][]string{
 
 	ActionExplorerSelect:     {"enter"},
 	ActionExplorerColumns:    {"c"},
+	ActionExplorerIndexes:    {"i"},
+	ActionExplorerDefinition: {"d"},
 	ActionExplorerRelations:  {"r"},
 	ActionExplorerToggleFold: {"tab"},
 

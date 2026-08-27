@@ -79,14 +79,16 @@ squix status
 Explore your database schema and visualize relationships between tables.
 
 ```bash
-# Open the interactive schema explorer (foldable tables/views sections)
-# Keybinds: enter = SELECT *, c = columns, r = relationships, Tab = fold,
-#           / = search items, H = help
+# Open the interactive schema explorer (foldable tables/views/matviews/
+# sequences/routines sections; empty sections hidden)
+# Keybinds: enter = SELECT *, c = columns, i = indexes, d = DDL/source,
+#           r = relationships, Tab = fold, / = search items, H = help
 squix explore
 
-# Scriptable listing: print table/view names one per line
+# Scriptable listing: print artifact names one per line (all by default)
 squix explore --oneline
-squix explore --oneline --views   # views only
+squix explore --oneline --views       # views only
+squix explore --oneline --tables --views   # tables and views only
 
 # Query a table directly
 squix explore employees --limit 100

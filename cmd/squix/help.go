@@ -493,26 +493,41 @@ func (a *App) PrintCommandHelp() {
 		fmt.Println()
 		section("Usage")
 		fmt.Println("  squix explore")
-		fmt.Println("  squix explore [--oneline | -o] [--tables] [--views]")
+		fmt.Println("  squix explore [--oneline | -o] [--tables] [--views] [--matviews] [--sequences] [--routines]")
 		fmt.Println("  squix explore <table> [--limit | -l N]")
 		fmt.Println("  squix explore <file.csv>")
 		fmt.Println()
 		section("Description")
 		fmt.Println(
-			"  Without arguments, opens an interactive schema explorer listing tables",
+			"  Without arguments, opens an interactive schema explorer listing tables,",
 		)
-		fmt.Println("  and views in foldable sections.")
+		fmt.Println(
+			"  views, materialized views, sequences and routines in foldable sections",
+		)
+		fmt.Println("  (empty sections are hidden).")
 		fmt.Println()
 		fmt.Println(
 			"  --oneline, -o  " + styles.Faint.Render(
-				"Print table/view names one per line (scriptable)",
+				"Print artifact names one per line (scriptable)",
 			),
 		)
 		fmt.Println(
-			"  --tables       " + styles.Faint.Render("Only show tables"),
+			"  --tables       " + styles.Faint.Render("Show only tables"),
 		)
 		fmt.Println(
-			"  --views        " + styles.Faint.Render("Only show views"),
+			"  --views        " + styles.Faint.Render("Show only views"),
+		)
+		fmt.Println(
+			"  --matviews     " + styles.Faint.Render("Show only materialized views"),
+		)
+		fmt.Println(
+			"  --sequences    " + styles.Faint.Render("Show only sequences"),
+		)
+		fmt.Println(
+			"  --routines     " + styles.Faint.Render("Show only procedures/functions"),
+		)
+		fmt.Println(
+			"  Artifact flags combine (e.g. --tables --views) and default to all.",
 		)
 		fmt.Println(
 			"  With a table name, queries the table and shows results in an",
@@ -543,6 +558,12 @@ func (a *App) PrintCommandHelp() {
 		)
 		fmt.Println(
 			"  c               " + styles.Faint.Render("Show columns metadata"),
+		)
+		fmt.Println(
+			"  i               " + styles.Faint.Render("Show indexes"),
+		)
+		fmt.Println(
+			"  d               " + styles.Faint.Render("Open definition in $EDITOR"),
 		)
 		fmt.Println(
 			"  r               " + styles.Faint.Render("Show relationships tree"),
@@ -576,8 +597,9 @@ func (a *App) PrintCommandHelp() {
 		fmt.Println()
 		section("Examples")
 		fmt.Println("  squix explore                  # open interactive schema explorer")
-		fmt.Println("  squix explore --oneline        # print tables/views one per line")
+		fmt.Println("  squix explore --oneline        # print artifact names one per line")
 		fmt.Println("  squix explore --views          # explorer with views only")
+		fmt.Println("  squix explore --tables --views # tables and views only")
 		fmt.Println("  squix explore employees        # query employees table")
 		fmt.Println("  squix explore orders -l 50     # query with 50 row limit")
 		fmt.Println("  squix explore data.csv         # view CSV file")

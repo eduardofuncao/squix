@@ -345,7 +345,7 @@ func (m Model) openValueInEditor() (Model, tea.Cmd) {
 	}
 	tmpFile.Close()
 
-	cmd := buildEditorCommand(editor.GetEditorCommand(), tmpPath, value, CursorAtTop)
+	cmd := editor.BuildCommand(editor.GetEditorCommand(), tmpPath, value, editor.CursorAtTop)
 
 	return m, tea.ExecProcess(cmd, func(err error) tea.Msg {
 		os.Remove(tmpPath)
@@ -449,10 +449,10 @@ func buildEditorCommandForDetailView(
 	editorCmd, tmpPath, updateStmt string,
 ) *exec.Cmd {
 	// Use the same logic as buildEditorCommand for positioning cursor
-	return buildEditorCommand(
+	return editor.BuildCommand(
 		editorCmd,
 		tmpPath,
 		updateStmt,
-		CursorAtUpdateValue,
+		editor.CursorAtUpdateValue,
 	)
 }

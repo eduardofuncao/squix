@@ -258,6 +258,171 @@ func (m *MySQLConnection) GetUniqueConstraints(tableName string) ([]string, erro
 	return uniqueColumns, nil
 }
 
+func (m *MySQLConnection) GetIndexes(tableName string) ([]IndexInfo, error) {
+	if m.db == nil {
+		return nil, fmt.Errorf("database not open")
+	}
+
+	query := `
+		SELECT INDEX_NAME,
+		       GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX),
+		       NON_UNIQUE = 0
+		FROM INFORMATION_SCHEMA.STATISTICS
+		WHERE TABLE_NAME = ?
+		  AND TABLE_SCHEMA = DATABASE()
+		  AND INDEX_NAME <> 'PRIMARY'
+		GROUP BY INDEX_NAME, NON_UNIQUE
+		ORDER BY INDEX_NAME
+	`
+
+	rows, err := m.db.Query(query, tableName)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query indexes: %w", err)
+	}
+	defer rows.Close()
+
+	var indexes []IndexInfo
+	for rows.Next() {
+		var name, colsJoined string
+		var unique bool
+		if err := rows.Scan(&name, &colsJoined, &unique); err == nil {
+			indexes = append(indexes, IndexInfo{
+				Name:    name,
+				Columns: strings.Split(colsJoined, ","),
+				Unique:  unique,
+			})
+		}
+	}
+
+	return indexes, nil
+}
+
+func (m *MySQLConnection) GetColumnsInfo(tableName string) ([]ColumnInfo, error) {
+	if m.db == nil {
+		return nil, fmt.Errorf("database not open")
+	}
+
+	query := `
+		SELECT COLUMN_NAME,
+		       COLUMN_TYPE,
+		       IS_NULLABLE = 'YES',
+		       COLUMN_DEFAULT,
+		       EXTRA LIKE '%auto_increment%'
+		FROM INFORMATION_SCHEMA.COLUMNS
+		WHERE TABLE_NAME = ?
+		  AND TABLE_SCHEMA = DATABASE()
+		ORDER BY ORDINAL_POSITION
+	`
+
+	rows, err := m.db.Query(query, tableName)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query columns info: %w", err)
+	}
+	defer rows.Close()
+
+	var columns []ColumnInfo
+	for rows.Next() {
+		var col ColumnInfo
+		var dflt sql.NullString
+		if err := rows.Scan(&col.Name, &col.Type, &col.Nullable, &dflt, &col.AutoIncrement); err != nil {
+			return nil, fmt.Errorf("failed to scan columns info: %w", err)
+		}
+		if dflt.Valid {
+			col.Default = dflt.String
+		}
+		columns = append(columns, col)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to scan columns info: %w", err)
+	}
+
+	return columns, nil
+}
+
+func (m *MySQLConnection) GetMaterializedViews() ([]string, error) {
+	return nil, nil
+}
+
+func (m *MySQLConnection) GetSequences() ([]string, error) {
+	return nil, nil
+}
+
+func (m *MySQLConnection) GetRoutines() ([]RoutineInfo, error) {
+	if m.db == nil {
+		return nil, fmt.Errorf("database not open")
+	}
+
+	rows, err := m.db.Query(`
+		SELECT ROUTINE_NAME, LOWER(ROUTINE_TYPE)
+		FROM information_schema.ROUTINES
+		WHERE ROUTINE_SCHEMA = DATABASE()
+		ORDER BY ROUTINE_NAME
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query routines: %w", err)
+	}
+	defer rows.Close()
+
+	var routines []RoutineInfo
+	for rows.Next() {
+		var r RoutineInfo
+		if err := rows.Scan(&r.Name, &r.Kind); err == nil {
+			routines = append(routines, r)
+		}
+	}
+
+	return routines, nil
+}
+
+func (m *MySQLConnection) GetDefinition(kind, name string) (string, error) {
+	if m.db == nil {
+		return "", fmt.Errorf("database not open")
+	}
+
+	if kind == "routine" {
+		var routineType string
+		err := m.db.QueryRow(`
+			SELECT ROUTINE_TYPE FROM information_schema.ROUTINES
+			WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_NAME = ?
+		`, name).Scan(&routineType)
+		if err != nil {
+			return "", fmt.Errorf("routine not found: %w", err)
+		}
+
+		verb := "FUNCTION"
+		if routineType == "PROCEDURE" {
+			verb = "PROCEDURE"
+		}
+		rows, err := m.db.Query(fmt.Sprintf("SHOW CREATE %s `%s`", verb, name))
+		if err != nil {
+			return "", fmt.Errorf("failed to query %s definition: %w", strings.ToLower(verb), err)
+		}
+		defer rows.Close()
+		if !rows.Next() {
+			return "", fmt.Errorf("no definition found for %s", name)
+		}
+		var n, def string
+		if err := rows.Scan(&n, &def); err != nil {
+			return "", fmt.Errorf("failed to scan definition: %w", err)
+		}
+		return def, nil
+	}
+
+	rows, err := m.db.Query(fmt.Sprintf("SHOW CREATE TABLE `%s`", name))
+	if err != nil {
+		return "", fmt.Errorf("failed to query definition: %w", err)
+	}
+	defer rows.Close()
+	if !rows.Next() {
+		return "", fmt.Errorf("no definition found for %s", name)
+	}
+	var n, def string
+	if err := rows.Scan(&n, &def); err != nil {
+		return "", fmt.Errorf("failed to scan definition: %w", err)
+	}
+	return def, nil
+}
+
 func (m *MySQLConnection) GetInfoSQL(infoType string) string {
 	switch infoType {
 	case "tables":
