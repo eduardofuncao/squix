@@ -1,0 +1,86 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import InteractiveDemo from "../components/InteractiveDemo.astro";
+const demo = "https://squix.live.eduardofuncao.com";
+const mascot = "https://github.com/user-attachments/assets/f995ce07-3742-4e98-b737-bbdbf982012e";
+const gif = "https://github.com/user-attachments/assets/ee9653cf-6aaa-4be9-a898-37153ab0c898";
+
+const features = [
+  { title: "Multi-Database", body: "Works with PostgreSQL, MySQL, SQLite, Oracle, SQL Server, ClickHouse, Firebird, DuckDB and Snowflake." },
+  { title: "Query Library", body: "Save, search and run your most-used SQL with a single command, including parameterized queries." },
+  { title: "TUI Table Viewer", body: "Keyboard-first navigation with vim-style bindings, in-place cell editing and visual selection." },
+  { title: "Export Anywhere", body: "Export results as CSV, TSV, JSON, SQL INSERT, Markdown or HTML tables." },
+  { title: "Interactive Shell", body: "A SQL REPL with history, multi-line input and handy meta-commands." },
+  { title: "Schema Exploration", body: "Browse tables and views, and visualize foreign-key relationships at a glance." },
+];
+---
+
+<BaseLayout
+  title="Squix — SQL Query Stashing for Terminal Squirrels"
+  description="A CLI tool for managing and executing SQL queries across multiple databases. Written in Go, made beautiful with Bubble Tea."
+>
+  <div class="flex flex-col items-center gap-12">
+    <section class="flex flex-col sm:flex-row gap-8 items-center w-full" aria-labelledby="hero-title">
+      <img src={mascot} alt="Squix squirrel mascot" class="w-32 sm:w-40 shrink-0" />
+      <div class="flex flex-col gap-2 text-center sm:text-left">
+        <h1 id="hero-title" class="!mb-0">
+          <span class="relative inline-block">
+            <span class="absolute -inset-x-1 bottom-1 skew-y-2 bg-squix-accent z-0 h-[0.55em]" aria-hidden="true"></span>
+            <span class="relative z-10">SQL Query Stashing</span>
+          </span>
+          <br />
+          for Terminal Squirrels
+        </h1>
+        <h3 class="text-squix-text/70 font-normal !mt-1">a CLI tool for managing and executing SQL across many databases</h3>
+      </div>
+    </section>
+
+    <div class="flex flex-wrap justify-center items-center gap-4 w-full">
+      <a
+        href="/install"
+        class="rounded-full bg-squix-accent px-6 py-3 font-bold !text-squix-text shadow-lg hover:scale-105 transition-transform active:translate-x-1 active:translate-y-1 text-lg"
+      >
+        get squix
+      </a>
+      <a href={demo} target="_blank" rel="noopener" class="font-bold text-squix-accent-dark decoration-2 underline-offset-4 hover:underline">
+        open full demo →
+      </a>
+    </div>
+
+    <section class="w-full flex flex-col items-center gap-6" aria-label="Demo">
+      <img src={gif} alt="Squix demo recording" class="w-full max-w-4xl rounded-2xl ring-1 ring-squix-text/20 shadow-xl" loading="lazy" />
+
+      <InteractiveDemo />
+
+      <a href={demo} target="_blank" rel="noopener" class="font-bold text-squix-accent-dark decoration-2 underline-offset-4 hover:underline">
+        open full live demo →
+      </a>
+    </section>
+
+    <div class="w-full h-px bg-squix-text/20"></div>
+
+    <section class="w-full grid grid-cols-1 md:grid-cols-2 md:gap-x-12 gap-6" aria-label="Features">
+      {
+        features.map((f) => (
+          <div class="space-y-1">
+            <h2 class="!mb-1 text-xl sm:text-2xl">{f.title}</h2>
+            <p class="!mb-0 text-squix-text/80">{f.body}</p>
+          </div>
+        ))
+      }
+    </section>
+
+    <div class="w-full h-px bg-squix-text/20"></div>
+
+    <section class="w-full flex flex-col items-center gap-4" aria-label="Sponsors">
+      <div class="text-center flex flex-col">
+        <h1 class="!mb-1">Sponsors</h1>
+        <p class="text-squix-text/70 italic !mb-0">Squix is free and open source, and needs your support</p>
+      </div>
+      <p class="text-squix-text/70 text-center italic">
+        Want to sponsor Squix? Use <a href="https://github.com/sponsors/eduardofuncao" class="font-bold text-squix-accent-dark hover:underline">GitHub Sponsors</a>,
+        or reach out by <a href="mailto:squix@eduardofuncao.com" class="font-bold text-squix-accent-dark hover:underline">email</a>.
+      </p>
+    </section>
+  </div>
+</BaseLayout>

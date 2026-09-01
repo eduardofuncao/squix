@@ -24,3 +24,6 @@
 !internal/
 !test/
 !docs/
+
+!website/
+!docker-compose.website.yml

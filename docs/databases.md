@@ -1,3 +1,9 @@
+---
+title: Databases
+description: Supported databases and connection examples.
+order: 4
+---
+
 # Database Support
 To create and save a database connection to be used with other `squix` commands, use the `init` command
 ```bash

@@ -1,3 +1,9 @@
+---
+title: Completion
+description: Setting up dynamic shell completion.
+order: 6
+---
+
 # Shell Completion
 
 Squix provides intelligent tab completion for bash, zsh, and fish. Completions are **dynamic** - they automatically include your saved queries and connections.

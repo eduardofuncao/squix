@@ -1,3 +1,9 @@
+---
+title: Features
+description: Feature guide with examples for the Squix CLI.
+order: 1
+---
+
 # Features
 
 ## Query Management

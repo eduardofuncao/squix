@@ -1,0 +1,64 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import CodeBlock from "../components/CodeBlock.astro";
+const releases = "https://github.com/eduardofuncao/squix/releases";
+
+const methods = [
+  { name: "Homebrew", cmd: "brew tap eduardofuncao/squix\nbrew install squix" },
+  { name: "Go install", cmd: "go install github.com/eduardofuncao/squix/cmd/squix@latest" },
+  { name: "Nixpkgs", cmd: "nix run nixpkgs#squix" },
+  { name: "Nix Flake", cmd: "nix run github:eduardofuncao/squix\n# or install to profile\nnix profile install github:eduardofuncao/squix" },
+  { name: "Arch (AUR, unofficial)", cmd: "# https://aur.archlinux.org/packages/squix-bin\nyay -S squix-bin" },
+];
+---
+
+<BaseLayout
+  title="Install Squix"
+  description="Install Squix via Homebrew, Go, Nix, AUR, or prebuilt binaries."
+>
+  <div class="flex flex-col items-start gap-8">
+    <div class="space-y-1">
+      <h1 class="!mb-0">Install Squix</h1>
+      <p class="text-squix-text/70">Pick whichever method matches your system.</p>
+    </div>
+
+    {
+      methods.map((m) => (
+        <section class="w-full space-y-2">
+          <h2 class="!mb-1">{m.name}</h2>
+          <CodeBlock command={m.cmd} />
+        </section>
+      ))
+    }
+
+    <section class="w-full space-y-2">
+      <h2 class="!mb-1">Prebuilt binaries</h2>
+      <p class="text-squix-text/70">
+        Grab the release for your platform from the <a href={releases} class="text-squix-accent-dark hover:underline">releases page</a>, make it
+        executable and drop it in your <code>$PATH</code>.
+      </p>
+      <CodeBlock command={'chmod +x squix\nmv squix /usr/local/bin/squix'} />
+    </section>
+
+    <section class="w-full space-y-2">
+      <h2 class="!mb-1">Build from source</h2>
+      <CodeBlock
+        command={'git clone https://github.com/eduardofuncao/squix\ncd squix\ngo build -o squix ./cmd/squix'}
+      />
+      <p class="text-squix-text/70 text-sm">
+        DuckDB needs CGO (enabled by default). To build without it:
+        <code class="ml-1">CGO_ENABLED=0 go build -o squix ./cmd/squix</code>
+      </p>
+    </section>
+
+    <div class="w-full h-px bg-squix-text/20"></div>
+
+    <section class="w-full space-y-2">
+      <h2 class="!mb-1">First run</h2>
+      <p class="text-squix-text/70">No database handy? Spin up a sample one and explore:</p>
+      <CodeBlock
+        command={'squix example\nsquix init example sqlite example.db\nsquix explore\nsquix run "select * from employees"'}
+      />
+    </section>
+  </div>
+</BaseLayout>

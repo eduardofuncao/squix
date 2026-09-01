@@ -1,3 +1,9 @@
+---
+title: Configuration
+description: Configuring Squix via config.yaml.
+order: 3
+---
+
 # Configuration
 
 Squix stores its configuration at `~/.config/squix/config.yaml`.

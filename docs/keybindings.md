@@ -1,3 +1,9 @@
+---
+title: Keybindings
+description: TUI keyboard shortcuts and custom bindings.
+order: 5
+---
+
 # TUI Table Navigation
 
 When viewing query results in the TUI, you have full Vim-style navigation and editing capabilities.

@@ -1,3 +1,9 @@
+---
+title: Commands
+description: Full command reference for the Squix CLI.
+order: 2
+---
+
 # Commands
 
 ## Connection Management

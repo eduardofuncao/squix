@@ -1,0 +1,64 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+const mascot = "https://github.com/user-attachments/assets/f995ce07-3742-4e98-b737-bbdbf982012e";
+const demo = "https://squix.live.eduardofuncao.com";
+const github = "https://github.com/eduardofuncao/squix";
+const matrix = "https://matrix.to/#/#squix-sql:matrix.org";
+---
+
+<BaseLayout
+  title="About Squix"
+  description="Why Squix exists, what it's built with, and how to contribute."
+>
+  <div class="flex flex-col items-start gap-8">
+    <section class="flex gap-6 items-center w-full">
+      <img src={mascot} alt="Squix mascot" class="w-28 shrink-0" />
+      <div>
+        <h1 class="!mb-0">About Squix</h1>
+        <p class="text-squix-text/70 !mb-0">SQL Query Stashing for Terminal Squirrels.</p>
+      </div>
+    </section>
+
+    <section class="space-y-3">
+      <p>
+        I got tired of re-typing the same SQL against the same databases, of juggling connection
+        strings, and of losing my favourite queries in shell history. Squix stashes them. One
+        command to connect, one command to run, a keyboard-driven viewer for everything in between.
+      </p>
+      <p>
+        It's probably the simplest way to keep a personal query library across every database you
+        touch — and a pleasure to use in the terminal.
+      </p>
+    </section>
+
+    <div class="w-full h-px bg-squix-text/20"></div>
+
+    <section class="space-y-2">
+      <h2>Under the Hood</h2>
+      <ul class="list-disc pl-5 space-y-1">
+        <li><b>Go</b> — single static binary, cross-compiled for Linux, macOS and Windows</li>
+        <li><b>Bubble Tea v2</b> — the terminal UI and table viewer</li>
+        <li><b>9 database drivers</b> — PostgreSQL, MySQL, SQLite, Oracle, SQL Server, ClickHouse, Firebird, DuckDB, Snowflake</li>
+        <li><b>YAML config</b> at <code>~/.config/squix/config.yaml</code></li>
+      </ul>
+    </section>
+
+    <div class="w-full h-px bg-squix-text/20"></div>
+
+    <section class="space-y-2">
+      <h2>Lend a Paw</h2>
+      <p>
+        Squix is MIT-licensed and open source. Report bugs, request features or send pull requests
+        on <a href={github} class="text-squix-accent-dark hover:underline">GitHub</a>. Chat lives on
+        <a href={matrix} class="text-squix-accent-dark hover:underline">Matrix</a>. If you find it useful,
+        <a href="https://github.com/sponsors/eduardofuncao" class="text-squix-accent-dark hover:underline">sponsor</a> the project
+        to help keep it free.
+      </p>
+    </section>
+
+    <section class="space-y-2">
+      <h2>Try it</h2>
+      <p>No install needed — poke around the <a href={demo} target="_blank" rel="noopener" class="text-squix-accent-dark hover:underline">live demo</a>.</p>
+    </section>
+  </div>
+</BaseLayout>
