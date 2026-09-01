@@ -2,85 +2,72 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import InteractiveDemo from "../components/InteractiveDemo.astro";
 const demo = "https://squix.live.eduardofuncao.com";
-const mascot = "https://github.com/user-attachments/assets/f995ce07-3742-4e98-b737-bbdbf982012e";
-const gif = "https://github.com/user-attachments/assets/ee9653cf-6aaa-4be9-a898-37153ab0c898";
+const mascot = "/hero_image.png";
 
 const features = [
-  { title: "Multi-Database", body: "Works with PostgreSQL, MySQL, SQLite, Oracle, SQL Server, ClickHouse, Firebird, DuckDB and Snowflake." },
-  { title: "Query Library", body: "Save, search and run your most-used SQL with a single command, including parameterized queries." },
-  { title: "TUI Table Viewer", body: "Keyboard-first navigation with vim-style bindings, in-place cell editing and visual selection." },
-  { title: "Export Anywhere", body: "Export results as CSV, TSV, JSON, SQL INSERT, Markdown or HTML tables." },
-  { title: "Interactive Shell", body: "A SQL REPL with history, multi-line input and handy meta-commands." },
-  { title: "Schema Exploration", body: "Browse tables and views, and visualize foreign-key relationships at a glance." },
+  { title: "Query Library", body: "Save, search and run your most-used SQL with a single command." },
+  { title: "TUI Table Viewer", body: "Keyboard-first navigation with vim-style bindings and visual selection." },
+  { title: "Multi-Database", body: "Works with PostgreSQL, MySQL, SQLite, ClickHouse, DuckDB and more." },
+  { title: "Export Anywhere", body: "Export results as CSV, TSV, JSON, Markdown or HTML." },
 ];
 ---
 
 <BaseLayout
   title="Squix — SQL Query Stashing for Terminal Squirrels"
-  description="A CLI tool for managing and executing SQL queries across multiple databases. Written in Go, made beautiful with Bubble Tea."
+  description="A CLI tool for managing and executing SQL queries across multiple databases."
 >
-  <div class="flex flex-col items-center gap-12">
-    <section class="flex flex-col sm:flex-row gap-8 items-center w-full" aria-labelledby="hero-title">
-      <img src={mascot} alt="Squix squirrel mascot" class="w-32 sm:w-40 shrink-0" />
-      <div class="flex flex-col gap-2 text-center sm:text-left">
-        <h1 id="hero-title" class="!mb-0">
-          <span class="relative inline-block">
-            <span class="absolute -inset-x-1 bottom-1 skew-y-2 bg-squix-accent z-0 h-[0.55em]" aria-hidden="true"></span>
-            <span class="relative z-10">SQL Query Stashing</span>
-          </span>
-          <br />
-          for Terminal Squirrels
+  <div class="flex flex-col items-center gap-16 lg:gap-24 w-full pt-8 sm:pt-16">
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-8 items-center w-full max-w-6xl mx-auto" aria-labelledby="hero-title">
+      <div class="flex flex-col gap-6 text-center lg:text-left">
+        <div class="flex justify-center lg:justify-start">
+          <img src={mascot} alt="Squix squirrel mascot" class="w-24 sm:w-32 shrink-0" />
+        </div>
+        <h1 id="hero-title" class="!mb-0 text-4xl sm:text-5xl lg:text-6xl leading-tight">
+          SQL Query Stashing<br />
+          <span class="text-squix-text/70">for Terminal Squirrels.</span>
         </h1>
-        <h3 class="text-squix-text/70 font-normal !mt-1">a CLI tool for managing and executing SQL across many databases</h3>
+        <p class="text-lg sm:text-xl text-squix-text/80 max-w-xl mx-auto lg:mx-0 !mb-2">
+          Stash your queries, explore your database, run queries and view results with vim-bindings. One tool for all your databases.
+        </p>
+        
+        <div class="flex flex-wrap justify-center lg:justify-start items-center gap-4">
+          <a
+            href="/install"
+            class="rounded-full bg-squix-accent px-8 py-3 font-bold !text-squix-text shadow-lg hover:scale-105 transition-transform active:translate-x-1 active:translate-y-1 text-lg"
+          >
+            install
+          </a>
+          <a href={demo} target="_blank" rel="noopener" class="font-bold text-squix-accent-dark decoration-2 underline-offset-4 hover:underline px-4 py-3">
+            live demo →
+          </a>
+        </div>
+      </div>
+      
+      <div class="w-full flex justify-center shadow-2xl rounded-2xl ring-1 ring-squix-text/10 bg-squix-terminal transform lg:rotate-1 hover:rotate-0 transition-transform duration-300">
+        <InteractiveDemo />
       </div>
     </section>
 
-    <div class="flex flex-wrap justify-center items-center gap-4 w-full">
-      <a
-        href="/install"
-        class="rounded-full bg-squix-accent px-6 py-3 font-bold !text-squix-text shadow-lg hover:scale-105 transition-transform active:translate-x-1 active:translate-y-1 text-lg"
-      >
-        get squix
-      </a>
-      <a href={demo} target="_blank" rel="noopener" class="font-bold text-squix-accent-dark decoration-2 underline-offset-4 hover:underline">
-        open full demo →
-      </a>
-    </div>
+    <div class="w-full h-px bg-squix-text/10 max-w-4xl mx-auto"></div>
 
-    <section class="w-full flex flex-col items-center gap-6" aria-label="Demo">
-      <img src={gif} alt="Squix demo recording" class="w-full max-w-4xl rounded-2xl ring-1 ring-squix-text/20 shadow-xl" loading="lazy" />
-
-      <InteractiveDemo />
-
-      <a href={demo} target="_blank" rel="noopener" class="font-bold text-squix-accent-dark decoration-2 underline-offset-4 hover:underline">
-        open full live demo →
-      </a>
-    </section>
-
-    <div class="w-full h-px bg-squix-text/20"></div>
-
-    <section class="w-full grid grid-cols-1 md:grid-cols-2 md:gap-x-12 gap-6" aria-label="Features">
+    <section class="w-full max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8" aria-label="Features">
       {
         features.map((f) => (
-          <div class="space-y-1">
-            <h2 class="!mb-1 text-xl sm:text-2xl">{f.title}</h2>
-            <p class="!mb-0 text-squix-text/80">{f.body}</p>
+          <div class="space-y-2">
+            <h2 class="!mb-0 text-xl sm:text-2xl font-bold">{f.title}</h2>
+            <p class="!mb-0 text-squix-text/70">{f.body}</p>
           </div>
         ))
       }
     </section>
 
-    <div class="w-full h-px bg-squix-text/20"></div>
+    <div class="w-full h-px bg-squix-text/10 max-w-4xl mx-auto"></div>
 
-    <section class="w-full flex flex-col items-center gap-4" aria-label="Sponsors">
+    <section class="w-full flex flex-col items-center gap-4 pb-12" aria-label="Sponsors">
       <div class="text-center flex flex-col">
-        <h1 class="!mb-1">Sponsors</h1>
-        <p class="text-squix-text/70 italic !mb-0">Squix is free and open source, and needs your support</p>
+        <h2 class="!mb-1">Support Squix</h2>
+        <p class="text-squix-text/70 !mb-0 max-w-md mx-auto">Free and open source. If you find it useful, consider <a href="https://github.com/sponsors/eduardofuncao" class="font-bold text-squix-accent-dark hover:underline">sponsoring</a>.</p>
       </div>
-      <p class="text-squix-text/70 text-center italic">
-        Want to sponsor Squix? Use <a href="https://github.com/sponsors/eduardofuncao" class="font-bold text-squix-accent-dark hover:underline">GitHub Sponsors</a>,
-        or reach out by <a href="mailto:squix@eduardofuncao.com" class="font-bold text-squix-accent-dark hover:underline">email</a>.
-      </p>
     </section>
   </div>
 </BaseLayout>

@@ -1,59 +1,45 @@
 ---
 const demos = [
   {
-    cmd: "squix list queries",
-    output: `<span class="text-[#ff79c6] font-bold">◆ 1/top customers (sample)</span>
-<span class="text-[#8be9fd]">SELECT</span> c.name, c.email, <span class="text-[#8be9fd]">SUM</span>(o.total) <span class="text-[#8be9fd]">AS</span> spent
-<span class="text-[#8be9fd]">FROM</span> customers c <span class="text-[#8be9fd]">JOIN</span> orders o <span class="text-[#8be9fd]">ON</span> o.customer_id = c.id
-<span class="text-[#8be9fd]">GROUP BY</span> c.id <span class="text-[#8be9fd]">ORDER BY</span> spent <span class="text-[#8be9fd]">DESC</span>
-<span class="text-[#8be9fd]">FETCH FIRST</span> 5 <span class="text-[#8be9fd]">ROWS ONLY</span>
-
-<span class="text-[#ff79c6] font-bold">◆ 2/overdue invoices (sample)</span>
-<span class="text-[#8be9fd]">SELECT</span> id, customer_id, total, due_date
-<span class="text-[#8be9fd]">FROM</span> invoices
-<span class="text-[#8be9fd]">WHERE</span> status = <span class="text-[#bd93f9]">'open'</span> <span class="text-[#8be9fd]">AND</span> due_date &lt; <span class="text-[#bd93f9]">date('now')</span>
-<span class="text-[#8be9fd]">ORDER BY</span> due_date
-
-<span class="text-[#ff79c6] font-bold">◆ 3/headcount by dept (sample)</span>
-<span class="text-[#8be9fd]">SELECT</span> department, <span class="text-[#8be9fd]">COUNT</span>(*) <span class="text-[#8be9fd]">AS</span> n
-<span class="text-[#8be9fd]">FROM</span> employees <span class="text-[#8be9fd]">GROUP BY</span> 1 <span class="text-[#8be9fd]">ORDER BY</span> n <span class="text-[#8be9fd]">DESC</span>`,
+    cmd: "squix status",
+    output: `<span class="text-[#f1fa8c]">●</span> Using postgres/the-office:dev
+  36 saved queries, reachable`,
   },
   {
-    cmd: `squix run "top customers"`,
-    output: `<span class="text-[#6272a4]">┌───────────────┬───────────────────────┬───────────┐</span>
-<span class="text-[#6272a4]">│</span> <span class="text-[#f8f8f2] font-bold">name          </span> <span class="text-[#6272a4]">│</span> <span class="text-[#f8f8f2] font-bold">email               </span> <span class="text-[#6272a4]">│</span> <span class="text-[#f8f8f2] font-bold">spent     </span> <span class="text-[#6272a4]">│</span>
-<span class="text-[#6272a4]">├───────────────┼───────────────────────┼───────────┤</span>
-<span class="text-[#6272a4]">│</span> Acme Corp     <span class="text-[#6272a4]">│</span> billing@acme.example  <span class="text-[#6272a4]">│</span> <span class="text-[#50fa7b]">48,210.00 </span> <span class="text-[#6272a4]">│</span>
-<span class="text-[#6272a4]">│</span> Globex        <span class="text-[#6272a4]">│</span> ap@globex.example     <span class="text-[#6272a4]">│</span> <span class="text-[#50fa7b]">39,750.25 </span> <span class="text-[#6272a4]">│</span>
-<span class="text-[#6272a4]">│</span> Initech       <span class="text-[#6272a4]">│</span> accounts@ini.example  <span class="text-[#6272a4]">│</span> <span class="text-[#50fa7b]">27,100.00 </span> <span class="text-[#6272a4]">│</span>
-<span class="text-[#6272a4]">│</span> Umbrella      <span class="text-[#6272a4]">│</span> po@umbrella.example   <span class="text-[#6272a4]">│</span> <span class="text-[#50fa7b]">19,432.10 </span> <span class="text-[#6272a4]">│</span>
-<span class="text-[#6272a4]">│</span> Hooli         <span class="text-[#6272a4]">│</span> finance@hooli.example <span class="text-[#6272a4]">│</span> <span class="text-[#50fa7b]">12,007.50 </span> <span class="text-[#6272a4]">│</span>
-<span class="text-[#6272a4]">└───────────────┴───────────────────────┴───────────┘</span>
-<span class="text-[#6272a4]">5 rows · 12ms</span>`,
+    cmd: "squix list queries",
+    output: `<span class="text-[#ff79c6] font-bold">◆ 1/high earners</span>
+<span class="text-[#8be9fd]">SELECT</span> first_name, last_name, email, salary
+<span class="text-[#8be9fd]">FROM</span> employees
+<span class="text-[#8be9fd]">WHERE</span> salary&gt;<span class="text-[#bd93f9]">'35000.00'</span>`,
+  },
+  {
+    cmd: `squix run "high earners"`,
+    output: `<span class="text-[#6272a4]">───────────────────────────────────────────────────────────</span>
+<span class="text-[#f8f8f2] font-bold">α first_name  </span><span class="text-[#6272a4]">│</span><span class="text-[#f8f8f2] font-bold">α last_name   </span><span class="text-[#6272a4]">│</span><span class="text-[#f8f8f2] font-bold">α email       </span><span class="text-[#6272a4]">│</span><span class="text-[#f8f8f2] font-bold">≈ salary</span>
+<span class="text-[#1a1a1a] bg-[#45ffca] font-bold">Michael       </span><span class="text-[#6272a4]">│</span><span class="text-[#f8f8f2]">Scott         </span><span class="text-[#6272a4]">│</span><span class="text-[#f8f8f2]">michael.scott…</span><span class="text-[#6272a4]">│</span><span class="text-[#50fa7b]">75000</span>
+<span class="text-[#f8f8f2]">Dwight        </span><span class="text-[#6272a4]">│</span><span class="text-[#f8f8f2]">Schrute       </span><span class="text-[#6272a4]">│</span><span class="text-[#f8f8f2]">dwight.schrut…</span><span class="text-[#6272a4]">│</span><span class="text-[#50fa7b]">55000</span>
+<span class="text-[#f8f8f2]">Jimmy         </span><span class="text-[#6272a4]">│</span><span class="text-[#f8f8f2]">Halpert       </span><span class="text-[#6272a4]">│</span><span class="text-[#f8f8f2]">jim.halpert@d…</span><span class="text-[#6272a4]">│</span><span class="text-[#50fa7b]">48000</span>
+<span class="text-[#f8f8f2]">Pam           </span><span class="text-[#6272a4]">│</span><span class="text-[#f8f8f2]">Beesly        </span><span class="text-[#6272a4]">│</span><span class="text-[#f8f8f2]">pam.beesly@du…</span><span class="text-[#6272a4]">│</span><span class="text-[#50fa7b]">42000</span>
+<span class="text-[#f8f8f2]">Angela        </span><span class="text-[#6272a4]">│</span><span class="text-[#f8f8f2]">Martin        </span><span class="text-[#6272a4]">│</span><span class="text-[#f8f8f2]">angela.martin…</span><span class="text-[#6272a4]">│</span><span class="text-[#50fa7b]">60000</span>
+<span class="text-[#f8f8f2]">Oscar         </span><span class="text-[#6272a4]">│</span><span class="text-[#f8f8f2]">Martinez      </span><span class="text-[#6272a4]">│</span><span class="text-[#f8f8f2]">oscar.martine…</span><span class="text-[#6272a4]">│</span><span class="text-[#50fa7b]">49000</span>
+<span class="text-[#f8f8f2]">Kevin         </span><span class="text-[#6272a4]">│</span><span class="text-[#f8f8f2]">Malone        </span><span class="text-[#6272a4]">│</span><span class="text-[#f8f8f2]">kevin.malone@…</span><span class="text-[#6272a4]">│</span><span class="text-[#50fa7b]">47000</span>
+<span class="text-[#f8f8f2]">Toby          </span><span class="text-[#6272a4]">│</span><span class="text-[#f8f8f2]">Flenderson    </span><span class="text-[#6272a4]">│</span><span class="text-[#f8f8f2]">toby.flenders…</span><span class="text-[#6272a4]">│</span><span class="text-[#50fa7b]">53000</span>
+
+<span class="text-[#6272a4]">TEXT Michael</span>
+<span class="text-[#6272a4]">18x4 | In 0.00s | 1,1  hjkl:←↓↑→ u:update D:delete v:visual y:copy x:export /:search H:help q:quit</span>`,
   },
   {
     cmd: "squix explore",
-    output: `<span class="text-[#8be9fd] font-bold">tables</span>
-
-  <span class="text-[#f8f8f2]">clients</span>      <span class="text-[#f8f8f2]">departments</span>  <span class="text-[#f8f8f2]">employees</span>    <span class="text-[#f8f8f2]">expenses</span>
-  <span class="text-[#f8f8f2]">invoices</span>     <span class="text-[#f8f8f2]">orders</span>         <span class="text-[#f8f8f2]">products</span>     <span class="text-[#f8f8f2]">vendors</span>
-
-<span class="text-[#8be9fd] font-bold">views</span>
-
-  <span class="text-[#bd93f9]">v_open_invoices</span>   <span class="text-[#bd93f9]">v_monthly_revenue</span>`,
-  },
-  {
-    cmd: "squix explore employees -l 5",
-    output: `<span class="text-[#6272a4]">┌────┬────────────────┬─────────────┬──────────┬────────────┐</span>
-<span class="text-[#6272a4]">│</span> <span class="text-[#f8f8f2] font-bold">id </span> <span class="text-[#6272a4]">│</span> <span class="text-[#f8f8f2] font-bold">name           </span> <span class="text-[#6272a4]">│</span> <span class="text-[#f8f8f2] font-bold">department  </span> <span class="text-[#6272a4]">│</span> <span class="text-[#f8f8f2] font-bold">salary   </span> <span class="text-[#6272a4]">│</span> <span class="text-[#f8f8f2] font-bold">hired_at   </span> <span class="text-[#6272a4]">│</span>
-<span class="text-[#6272a4]">├────┼────────────────┼─────────────┼──────────┼────────────┤</span>
-<span class="text-[#6272a4]">│</span> <span class="text-[#50fa7b]">1 </span> <span class="text-[#6272a4]">│</span> Ada Lovelace   <span class="text-[#6272a4]">│</span> engineering <span class="text-[#6272a4]">│</span> <span class="text-[#50fa7b]">12,400.00</span> <span class="text-[#6272a4]">│</span> 2021-03-15 <span class="text-[#6272a4]">│</span>
-<span class="text-[#6272a4]">│</span> <span class="text-[#50fa7b]">2 </span> <span class="text-[#6272a4]">│</span> Grace Hopper   <span class="text-[#6272a4]">│</span> engineering <span class="text-[#6272a4]">│</span> <span class="text-[#50fa7b]">13,100.00</span> <span class="text-[#6272a4]">│</span> 2019-07-01 <span class="text-[#6272a4]">│</span>
-<span class="text-[#6272a4]">│</span> <span class="text-[#50fa7b]">3 </span> <span class="text-[#6272a4]">│</span> Alan Turing    <span class="text-[#6272a4]">│</span> research    <span class="text-[#6272a4]">│</span> <span class="text-[#50fa7b]">11,800.00</span> <span class="text-[#6272a4]">│</span> 2022-01-10 <span class="text-[#6272a4]">│</span>
-<span class="text-[#6272a4]">│</span> <span class="text-[#50fa7b]">4 </span> <span class="text-[#6272a4]">│</span> Katherine Jean <span class="text-[#6272a4]">│</span> research    <span class="text-[#6272a4]">│</span> <span class="text-[#50fa7b]">12,950.00</span> <span class="text-[#6272a4]">│</span> 2020-11-23 <span class="text-[#6272a4]">│</span>
-<span class="text-[#6272a4]">│</span> <span class="text-[#50fa7b]">5 </span> <span class="text-[#6272a4]">│</span> Annie Easley   <span class="text-[#6272a4]">│</span> support     <span class="text-[#6272a4]">│</span> <span class="text-[#50fa7b]"> 7,300.00</span> <span class="text-[#6272a4]">│</span> 2023-05-02 <span class="text-[#6272a4]">│</span>
-<span class="text-[#6272a4]">└────┴────────────────┴─────────────┴──────────┴────────────┘</span>
-<span class="text-[#6272a4]">5 rows · 2ms · press enter on a cell for detail view</span>`,
+    output: `<span class="text-[#ff79c6] font-bold">◆ explore · theoffice-sqlite (sqlite)</span>
+<span class="text-[#6272a4]">───────────────────────────────────────────────────────────</span>
+<span class="text-[#8be9fd]">▾ Tables (4)</span>
+  <span class="text-[#f8f8f2]">departments</span>
+  <span class="text-[#f8f8f2]">detail_view_tests</span>
+  <span class="text-[#f8f8f2]">employees</span>
+  <span class="text-[#f8f8f2]">timesheets</span>
+<span class="text-[#8be9fd]">▸ Views (2)</span>
+<span class="text-[#8be9fd]">▸ Procedures (0)</span>
+<span class="text-[#8be9fd]">▸ Routines (1)</span>`,
   },
 ];
 ---
@@ -63,29 +49,19 @@ const demos = [
     <span class="w-3 h-3 rounded-full bg-[#ff5f57]"></span>
     <span class="w-3 h-3 rounded-full bg-[#febc2e]"></span>
     <span class="w-3 h-3 rounded-full bg-[#28c840]"></span>
-    <span class="ml-2 text-xs text-[#c5c8c6]/80 font-mono">squix — try a command</span>
   </div>
-  <div class="px-4 py-4 sm:px-6 space-y-5 font-mono text-[13px] leading-relaxed overflow-x-auto">
+  <div class="px-4 py-4 sm:px-6 space-y-8 font-mono text-[13px] leading-relaxed overflow-x-auto">
     {
-      demos.map((d, i) => (
+      demos.map((d) => (
         <div>
-          <div class="flex items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
             <code class="text-[#c5c8c6] whitespace-pre">
-              <span class="text-squix-accent">$ </span>
+              <span class="text-squix-accent">❯ </span>
               <span class="text-[#f8f8f2] font-bold">{d.cmd}</span>
             </code>
-            <button
-              type="button"
-              class="run-btn shrink-0 rounded-full bg-squix-accent px-4 py-1 text-xs font-bold !text-squix-text hover:scale-105 transition-transform active:translate-y-0.5"
-              data-target={`demo-out-${i}`}
-              aria-expanded="false"
-            >
-              run
-            </button>
           </div>
           <pre
-            id={`demo-out-${i}`}
-            class="demo-out hidden mt-3 mb-0 !bg-transparent !p-0 !m-0 text-[#c5c8c6] overflow-x-auto"
+            class="mt-2 mb-0 !bg-transparent !p-0 !m-0 text-[#c5c8c6] overflow-x-auto"
             set:html={d.output}
           />
         </div>
@@ -93,15 +69,3 @@ const demos = [
     }
   </div>
 </div>
-
-<script>
-  document.querySelectorAll<HTMLButtonElement>(".run-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const out = document.getElementById(btn.dataset.target ?? "");
-      if (!out) return;
-      const show = out.classList.toggle("hidden") === false;
-      btn.textContent = show ? "hide" : "run";
-      btn.setAttribute("aria-expanded", String(show));
-    });
-  });
-</script>

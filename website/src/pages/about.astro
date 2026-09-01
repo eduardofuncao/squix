@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-const mascot = "https://github.com/user-attachments/assets/f995ce07-3742-4e98-b737-bbdbf982012e";
+const mascot = "/mascot_abstract.jpg";
 const demo = "https://squix.live.eduardofuncao.com";
 const github = "https://github.com/eduardofuncao/squix";
 const matrix = "https://matrix.to/#/#squix-sql:matrix.org";
@@ -10,9 +10,9 @@ const matrix = "https://matrix.to/#/#squix-sql:matrix.org";
   title="About Squix"
   description="Why Squix exists, what it's built with, and how to contribute."
 >
-  <div class="flex flex-col items-start gap-8">
+  <div class="flex flex-col items-start gap-8 max-w-2xl mx-auto w-full">
     <section class="flex gap-6 items-center w-full">
-      <img src={mascot} alt="Squix mascot" class="w-28 shrink-0" />
+      <img src={mascot} alt="Squix mascot" class="w-28 shrink-0 mix-blend-multiply" />
       <div>
         <h1 class="!mb-0">About Squix</h1>
         <p class="text-squix-text/70 !mb-0">SQL Query Stashing for Terminal Squirrels.</p>
