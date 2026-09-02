@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import InteractiveDemo from "../components/InteractiveDemo.astro";
+import DatabaseCarousel from "../components/DatabaseCarousel.astro";
 const demo = "https://squix.live.eduardofuncao.com";
 const mascot = "/hero_image.png";
 
@@ -48,6 +49,10 @@ const features = [
       </div>
     </section>
 
+    <div class="w-full max-w-full -mt-4 mb-4">
+      <DatabaseCarousel />
+    </div>
+
     <div class="w-full h-px bg-squix-text/10 max-w-4xl mx-auto"></div>
 
     <section class="w-full max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8" aria-label="Features">
@@ -64,9 +69,14 @@ const features = [
     <div class="w-full h-px bg-squix-text/10 max-w-4xl mx-auto"></div>
 
     <section class="w-full flex flex-col items-center gap-4 pb-12" aria-label="Sponsors">
-      <div class="text-center flex flex-col">
-        <h2 class="!mb-1">Support Squix</h2>
-        <p class="text-squix-text/70 !mb-0 max-w-md mx-auto">Free and open source. If you find it useful, consider <a href="https://github.com/sponsors/eduardofuncao" class="font-bold text-squix-accent-dark hover:underline">sponsoring</a>.</p>
+      <div class="text-center flex flex-col gap-4">
+        <div>
+          <h2 class="!mb-1">Support Squix</h2>
+          <p class="text-squix-text/70 !mb-0 max-w-md mx-auto">Free and open source. If you find it useful, consider <a href="https://github.com/sponsors/eduardofuncao" class="font-bold text-squix-accent-dark hover:underline">sponsoring</a>.</p>
+        </div>
+        <div>
+          <p class="text-squix-text/70 !mb-0 max-w-md mx-auto text-sm">Have a question or a feature request? <br/> Reach out at <a href="mailto:squix@eduardofuncao.com" class="font-bold text-squix-accent-dark hover:underline">squix@eduardofuncao.com</a></p>
+        </div>
       </div>
     </section>
   </div>

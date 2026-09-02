@@ -1,0 +1,42 @@
+---
+const databases = [
+  { name: "PostgreSQL", icon: "/logos/postgresql.svg" },
+  { name: "MySQL", icon: "/logos/mysql.svg" },
+  { name: "SQLite", icon: "/logos/sqlite.svg" },
+  { name: "SQL Server", icon: "/logos/microsoftsqlserver.svg" },
+  { name: "Oracle", icon: "/logos/oracle.svg" },
+  { name: "ClickHouse", icon: "/logos/clickhouse.svg" },
+  { name: "DuckDB", icon: "/logos/duckdb.svg" },
+];
+
+const doubledDatabases = [...databases, ...databases, ...databases];
+---
+
+<div class="w-full overflow-hidden flex flex-col gap-6 py-12 opacity-30 pointer-events-none">
+  <div class="relative w-full flex overflow-hidden mask-edges">
+    <div class="flex whitespace-nowrap animate-carousel items-center gap-16 sm:gap-24 px-8">
+      {doubledDatabases.map((db) => (
+        <div class="flex items-center gap-3 shrink-0 grayscale dark:invert">
+          <img src={db.icon} alt={db.name} class="w-10 h-10 object-contain" />
+          <span class="text-2xl font-bold text-squix-text">{db.name}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+</div>
+
+<style>
+  .mask-edges {
+    mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+  }
+  
+  @keyframes carousel {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(calc(-33.3333%)); }
+  }
+  
+  .animate-carousel {
+    animation: carousel 25s linear infinite;
+  }
+</style>
