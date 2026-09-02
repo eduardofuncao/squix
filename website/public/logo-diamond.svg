@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220">
+  <title>Squix squirrel, diamond origami variant</title>
+  <!-- tail + body as one big diamond, faceted -->
+  <polygon points="82,28 130,80 108,140 52,128 48,68" fill="#C97B3D"/>
+  <polygon points="82,28 130,80 96,96 62,64" fill="#E0A35F"/>
+  <polygon points="52,128 108,140 96,196 58,182" fill="#B06A2E"/>
+  <polygon points="108,140 130,80 176,118 150,196 96,196" fill="#B06A2E"/>
+  <polygon points="130,80 176,118 138,132" fill="#F3D9B0"/>
+  <g class="sg-head">
+    <!-- rounded ears behind the head, chord bases on the head outline -->
+    <path d="M128 48 Q118 26 124 14 Q132 22 136 36 Z" fill="#B06A2E"/>
+    <path d="M158 42 Q168 18 176 20 Q178 38 170 52 Z" fill="#B06A2E"/>
+    <!-- head diamond -->
+    <polygon points="140,28 178,58 168,98 128,92 122,58" fill="#B06A2E"/>
+    <polygon points="140,28 178,58 152,64" fill="#C97B3D"/>
+    <circle cx="154" cy="66" r="4.5" fill="#FEF6BA"/>
+  </g>
+  <!-- acorn diamond -->
+  <polygon points="168,128 186,138 180,160 166,158 162,140" fill="#45FFCA"/>
+</svg>

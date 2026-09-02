@@ -19,6 +19,8 @@
 }
 
 @theme {
+  /* Type scale, use these, no arbitrary px (exception: terminal text 13px, matched with xterm fontSize):
+     text-xs 12 meta/labels · text-sm 14 secondary · text-base 16 code · text-lg 18 body/card+step titles · h1-h3 below */
   --color-background: #fef6ba;
   --color-squix-text: #1a1a1a;
   --color-squix-accent: #45ffca;

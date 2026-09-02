@@ -1,0 +1,78 @@
+---
+// Static 1200x630 OG-image mock: hero section only (navbar logo/name, mascot,
+// title, terminal at its final autoplay state). Screenshot this route at
+// 1200x630 to produce public/og.png. Not linked anywhere.
+import "../styles/global.css";
+
+const hl = (s: string) =>
+  `<span class="text-[#1a1a1a] bg-[#45ffca] font-bold">${s}</span>`;
+const dim = (s: string) => `<span class="text-[#6272a4]">${s}</span>`;
+const plain = (s: string) => `<span class="text-[#f8f8f2]">${s}</span>`;
+const pink = (s: string) => `<span class="text-[#ff79c6] font-bold">${s}</span>`;
+const sep = dim("─".repeat(40));
+const vsep = dim("│");
+
+const runFinal = `${sep}
+${pink("α first_name  ")}${vsep}${pink("α last_name   ")}${vsep}${pink("≈ salary")}
+${plain("Michael".padEnd(14))}${vsep}${plain("Scott".padEnd(14))}${vsep}${hl("91000")}
+${plain("Dwight".padEnd(14))}${vsep}${plain("Schrute".padEnd(14))}${vsep}${plain("55000")}
+
+${dim("REAL 91000")}
+${dim("18x3 | In 0.00s | 1,3  hjkl:↑↓←→ u:update")}`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Squix OG</title>
+  </head>
+  <body class="flex h-[630px] w-[1200px] flex-col overflow-hidden">
+    <div class="flex items-center gap-2 px-10 pt-8 text-3xl font-bold lowercase tracking-tight text-squix-text/80">
+      <img src="/logo-diamond.png" alt="" class="h-[0.85em] w-auto" />squix
+    </div>
+
+    <main class="flex flex-1 items-center justify-between gap-8 px-10 pb-8">
+      <div>
+        <img
+          src="/hero_image_v3.png"
+          alt=""
+          class="w-[20ch] max-w-full text-[2.5rem] h-auto shrink-0"
+        />
+        <h1 class="-mt-4 leading-tight text-squix-text/80">SQL for the terminal</h1>
+        <p class="mt-4 max-w-xl text-squix-text/80">
+          An opensource, keyboard-first, database client for CLI squirrels
+        </p>
+      </div>
+
+      <div class="relative flex h-[430px] w-[600px] rotate-1 flex-col overflow-hidden rounded-2xl bg-squix-terminal shadow-xl">
+        <div class="flex shrink-0 items-center gap-2 border-b border-white/10 px-4 py-3">
+          <span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span>
+          <span class="h-3 w-3 rounded-full bg-[#febc2e]"></span>
+          <span class="h-3 w-3 rounded-full bg-[#28c840]"></span>
+          <span class="ml-3 font-mono text-xs text-white/40">alvin@squix</span>
+        </div>
+
+        <div class="min-h-0 flex-1 overflow-hidden px-6 py-4 font-mono text-[13px] leading-relaxed">
+          <div class="flex h-full flex-col gap-8">
+            <div>
+              <code class="whitespace-pre">
+                <span class="text-squix-accent">❯ </span>
+                <span class="font-bold text-[#f8f8f2]">squix add high-earners \<br />{"  "}&quot;SELECT first_name, salary \<br />{"   "}FROM employees WHERE salary &gt; :min&quot;</span>
+              </code>
+              <pre class="mt-2 !m-0 !bg-transparent !p-0 text-[#c5c8c6]"><span class="text-[#50fa7b]">✔</span> Added query "high-earners" to stash</pre>
+            </div>
+
+            <div>
+              <code class="whitespace-pre">
+                <span class="text-squix-accent">❯ </span>
+                <span class="font-bold text-[#f8f8f2]">squix run high-earners --min 35000</span>
+              </code>
+              <pre class="mt-2 !m-0 !bg-transparent !p-0 text-[#c5c8c6]" set:html={runFinal} />
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
