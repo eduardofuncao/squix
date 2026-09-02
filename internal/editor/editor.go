@@ -1,3 +1,5 @@
+//go:build !js
+
 package editor
 
 import (
@@ -60,7 +62,7 @@ func EditTempFile(content, prefix string) (string, bool, error) {
 		return "", false, fmt.Errorf("stat edited file: %w", err)
 	}
 	if !after.ModTime().After(before.ModTime()) {
-		// File unchanged — user exited without saving.
+		// File unchanged, user exited without saving.
 		return "", true, nil
 	}
 
@@ -87,4 +89,18 @@ func EditTempFileWithTemplate(template, prefix string) (string, bool, error) {
 	}
 
 	return editedContent, false, nil
+}
+
+// EditFile opens an existing file in $EDITOR and waits for it to close.
+// Edits are saved by the editor itself (vim :wq on the real file).
+func EditFile(path string) error {
+	editorCmd, err := CheckEditor()
+	if err != nil {
+		return err
+	}
+	cmd := exec.Command(editorCmd, path)
+	cmd.Stdin = os.Stdin
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	return cmd.Run()
 }

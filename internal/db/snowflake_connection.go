@@ -230,7 +230,7 @@ func (s *SnowflakeConnection) GetTableMetadata(tableName string) (*TableMetadata
 	// INFORMATION_SCHEMA.KEY_COLUMN_USAGE does not exist in Snowflake, so we
 	// cannot use the standard TABLE_CONSTRAINTS JOIN approach. SHOW PRIMARY KEYS
 	// is the Snowflake-native alternative. PKs are worth querying even though
-	// Snowflake doesn't enforce them — they appear in the TUI header (⚿) and
+	// Snowflake doesn't enforce them, they appear in the TUI header (⚿) and
 	// drive UPDATE/DELETE WHERE clause generation.
 	pkRows, err := s.db.Query(fmt.Sprintf("SHOW PRIMARY KEYS IN TABLE %s", strings.ToUpper(tableName)))
 	if err == nil {
@@ -311,7 +311,7 @@ func (s *SnowflakeConnection) GetForeignKeysReferencingTable(tableName string) (
 	return fks, nil
 }
 
-// GetUniqueConstraints returns empty for Snowflake — SHOW UNIQUE KEYS does not
+// GetUniqueConstraints returns empty for Snowflake, SHOW UNIQUE KEYS does not
 // exist and Snowflake lacks INFORMATION_SCHEMA.KEY_COLUMN_USAGE, so
 // column-level unique constraint mapping is not possible.
 func (s *SnowflakeConnection) GetUniqueConstraints(tableName string) ([]string, error) {

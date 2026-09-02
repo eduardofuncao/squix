@@ -7,6 +7,29 @@ import (
 )
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if m.editorSession != nil {
+		if ws, ok := msg.(tea.WindowSizeMsg); ok {
+			m = m.handleWindowResize(ws)
+			m.editorSession.SetSize(ws.Width, ws.Height)
+			return m, nil
+		}
+		if _, ok := msg.(tea.KeyPressMsg); ok {
+			m.editorSession.Update(msg)
+			if m.editorSession.Done() {
+				done := m.editorDone
+				content, cancelled := m.editorSession.Content(), !m.editorSession.Saved()
+				m.editorSession, m.editorDone = nil, nil
+				if done != nil {
+					if emsg := done(content, cancelled, nil); emsg != nil {
+						return m.Update(emsg)
+					}
+				}
+				return m, tea.ClearScreen
+			}
+		}
+		return m, nil
+	}
+
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
 		return m.handleKeyPress(msg)

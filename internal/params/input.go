@@ -8,6 +8,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/eduardofuncao/squix/internal/parser"
 	"github.com/eduardofuncao/squix/internal/styles"
+	"github.com/eduardofuncao/squix/internal/tuiio"
 )
 
 type InputModel struct {
@@ -179,9 +180,7 @@ func (m InputModel) WasAborted() bool {
 
 func CollectParameters(sql string, missingParams []string, defaults map[string]string) (map[string]string, error) {
 	model := NewInputModel(sql, missingParams, defaults)
-	program := tea.NewProgram(model)
-
-	finalModel, err := program.Run()
+	finalModel, err := tuiio.RunProgram("params", model)
 	if err != nil {
 		return nil, err
 	}

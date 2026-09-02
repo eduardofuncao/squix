@@ -8,6 +8,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/eduardofuncao/squix/internal/db"
 	"github.com/eduardofuncao/squix/internal/styles"
+	"github.com/eduardofuncao/squix/internal/tuiio"
 )
 
 const (
@@ -356,9 +357,7 @@ func (m InitInputModel) WasAborted() bool {
 
 func CollectInitParameters(name, dbType, connString string) (string, string, string, error) {
 	model := NewInitInputModel(name, dbType, connString)
-	program := tea.NewProgram(model)
-
-	finalModel, err := program.Run()
+	finalModel, err := tuiio.RunProgram("init", model)
 	if err != nil {
 		return "", "", "", err
 	}

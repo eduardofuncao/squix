@@ -3,13 +3,11 @@ package table
 import (
 	"encoding/json"
 	"fmt"
-	"os"
-	"os/exec"
 	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/atotto/clipboard"
+	"github.com/eduardofuncao/squix/internal/clipboard"
 	"github.com/eduardofuncao/squix/internal/editor"
 )
 
@@ -285,36 +283,17 @@ func (m Model) editFromDetailView() (Model, tea.Cmd) {
 		pkValue,
 	)
 
-	editorCmd := editor.GetEditorCommand()
-
-	tmpFile, err := os.CreateTemp("", "squix-update-*.sql")
-	if err != nil {
-		return m, nil
-	}
-	tmpPath := tmpFile.Name()
-
-	if _, err := tmpFile.Write([]byte(updateStmt)); err != nil {
-		tmpFile.Close()
-		os.Remove(tmpPath)
-		return m, nil
-	}
-	tmpFile.Close()
-
-	cmd := buildEditorCommandForDetailView(editorCmd, tmpPath, updateStmt)
-
-	return m, tea.ExecProcess(cmd, func(err error) tea.Msg {
-		editedSQL, readErr := os.ReadFile(tmpPath)
-		os.Remove(tmpPath)
-
-		if err != nil || readErr != nil {
-			return nil
-		}
-
-		return detailViewEditCompleteMsg{
-			sql:      string(editedSQL),
-			colIndex: m.selectedCol,
-		}
-	})
+	tm, cmd := m.launchEditor(updateStmt, "squix-update-*.sql", editor.CursorAtUpdateValue, false, false,
+		func(sql string, cancelled bool, err error) tea.Msg {
+			if err != nil || cancelled {
+				return nil
+			}
+			return detailViewEditCompleteMsg{
+				sql:      sql,
+				colIndex: m.selectedCol,
+			}
+		})
+	return tm.(Model), cmd
 }
 
 // openValueInEditor opens the current cell value in the user's $EDITOR for
@@ -327,30 +306,11 @@ func (m Model) openValueInEditor() (Model, tea.Cmd) {
 
 	value := m.detailViewContent
 
-	ext := ".txt"
-	if json.Valid([]byte(value)) {
-		ext = ".json"
-	}
-
-	tmpFile, err := os.CreateTemp("", "squix-value-*"+ext)
-	if err != nil {
-		return m, nil
-	}
-	tmpPath := tmpFile.Name()
-
-	if _, err := tmpFile.WriteString(value); err != nil {
-		tmpFile.Close()
-		os.Remove(tmpPath)
-		return m, nil
-	}
-	tmpFile.Close()
-
-	cmd := editor.BuildCommand(editor.GetEditorCommand(), tmpPath, value, editor.CursorAtTop)
-
-	return m, tea.ExecProcess(cmd, func(err error) tea.Msg {
-		os.Remove(tmpPath)
-		return detailViewEditorClosedMsg{}
-	})
+	tm, cmd := m.launchEditor(value, "squix-value-*.txt", editor.CursorAtTop, false, true,
+		func(sql string, cancelled bool, err error) tea.Msg {
+			return detailViewEditorClosedMsg{}
+		})
+	return tm.(Model), cmd
 }
 
 // detailViewEditorClosedMsg is sent when the read-only editor opened from the
@@ -443,16 +403,4 @@ func formatValueIfJSON(value string) string {
 	}
 
 	return string(formatted)
-}
-
-func buildEditorCommandForDetailView(
-	editorCmd, tmpPath, updateStmt string,
-) *exec.Cmd {
-	// Use the same logic as buildEditorCommand for positioning cursor
-	return editor.BuildCommand(
-		editorCmd,
-		tmpPath,
-		updateStmt,
-		editor.CursorAtUpdateValue,
-	)
 }

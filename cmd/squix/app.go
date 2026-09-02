@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"log"
 	"os"
 
 	"github.com/eduardofuncao/squix/internal/config"
@@ -24,17 +23,17 @@ func NewApp(cfg *config.Config) *App {
 func (a *App) Run() {
 	if len(os.Args) < 2 {
 		a.printUsage()
-		os.Exit(1)
+		exitNow(1)
 	}
 
 	if os.Args[1] == "-v" || os.Args[1] == "--version" {
 		a.printVersion()
-		os.Exit(0)
+		exitNow(0)
 	}
 
 	if os.Args[1] == "--drivers" {
 		a.handleDrivers()
-		os.Exit(0)
+		exitNow(0)
 	}
 
 	command := os.Args[1]
@@ -78,7 +77,7 @@ func (a *App) Run() {
 	case "completion":
 		a.handleCompletion()
 	default:
-		log.Fatalf("Unknown command: %s", command)
+		printError("Unknown command: %s", command)
 	}
 }
 

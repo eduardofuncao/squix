@@ -2,7 +2,6 @@ package explorer
 
 import (
 	"fmt"
-	"os"
 	"strings"
 	"time"
 
@@ -118,26 +117,10 @@ func (m Model) openDefinitionInEditor(kind, name, def string, loadErr error) (te
 
 	content := definitionHeader(kind, name) + def
 
-	tmpFile, err := os.CreateTemp("", "squix-definition-*.sql")
-	if err != nil {
-		m.statusMessage = styles.Error.Render(fmt.Sprintf("Could not create temp file: %v", err))
-		return m, nil
-	}
-	tmpPath := tmpFile.Name()
-
-	if _, err := tmpFile.WriteString(content); err != nil {
-		tmpFile.Close()
-		os.Remove(tmpPath)
-		m.statusMessage = styles.Error.Render(fmt.Sprintf("Could not write temp file: %v", err))
-		return m, nil
-	}
-	tmpFile.Close()
-
-	cmd := editor.BuildCommand(editor.GetEditorCommand(), tmpPath, content, editor.CursorAtTop)
-	return m, tea.ExecProcess(cmd, func(err error) tea.Msg {
-		os.Remove(tmpPath)
-		return nil
-	})
+	return m.launchEditor(content, "squix-definition-*.sql", editor.CursorAtTop, false, true,
+		func(sql string, cancelled bool, err error) tea.Msg {
+			return nil
+		})
 }
 
 func definitionHeader(kind, name string) string {

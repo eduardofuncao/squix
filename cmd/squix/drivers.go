@@ -13,7 +13,7 @@ func (a *App) handleDrivers() {
 		if db.IsDriverBuilt(t) {
 			fmt.Println("  " + styles.Success.Render("✓") + " " + t)
 		} else {
-			msg := "✗ " + t + " — not included (excluded via -tags " + db.DriverBuildTag(t) + ")"
+			msg := "✗ " + t + ", not included (excluded via -tags " + db.DriverBuildTag(t) + ")"
 			fmt.Println("  " + styles.Faint.Render(msg))
 		}
 	}

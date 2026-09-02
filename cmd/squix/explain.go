@@ -51,7 +51,7 @@ func (a *App) handleExplain() {
 
 	if len(args) == 0 {
 		fmt.Println("Usage: squix explain [--depth|-d N] [--verbose|-v] <table-name>")
-		os.Exit(1)
+		exitNow(1)
 	}
 
 	conn := a.config.LiveConnection(a.config.CurrentConnection)

@@ -1,16 +1,29 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"strings"
 
-	"github.com/chzyer/readline"
 	"github.com/eduardofuncao/squix/internal/db"
 	"github.com/eduardofuncao/squix/internal/params"
 	"github.com/eduardofuncao/squix/internal/run"
 	"github.com/eduardofuncao/squix/internal/styles"
 )
+
+// errInterrupt is returned by lineReader.Readline on ctrl+c.
+var errInterrupt = errors.New("interrupt")
+
+// lineReader abstracts the REPL line reader: native builds use
+// chzyer/readline; the js/wasm build reads the shared input pipe itself
+// (see shell_js.go). newLineReader is defined per build.
+type lineReader interface {
+	Readline() (string, error)
+	SetPrompt(prompt string)
+	SaveHistory(line string)
+	Close() error
+}
 
 func (a *App) handleShell() {
 	if a.config.CurrentConnection == "" {
@@ -31,9 +44,7 @@ func (a *App) handleShell() {
 	normalPrompt := styles.Title.Render(fmt.Sprintf("squix@%s> ", a.config.CurrentConnection))
 	contPrompt := styles.Faint.Render("... ")
 
-	rl, err := readline.NewEx(&readline.Config{
-		Prompt: normalPrompt,
-	})
+	rl, err := newLineReader(normalPrompt)
 	if err != nil {
 		printError("readline error: %v", err)
 	}
@@ -43,7 +54,7 @@ func (a *App) handleShell() {
 
 	for {
 		line, err := rl.Readline()
-		if err == io.EOF || err == readline.ErrInterrupt {
+		if err == io.EOF || errors.Is(err, errInterrupt) {
 			if multiLine.Len() > 0 {
 				multiLine.Reset()
 				rl.SetPrompt(normalPrompt)
@@ -107,7 +118,7 @@ func (a *App) handleShell() {
 }
 
 // executeReplLine processes a single completed REPL line. Returns true if shell should exit.
-func (a *App) executeReplLine(rl *readline.Instance, conn db.DatabaseConnection, input string) bool {
+func (a *App) executeReplLine(rl lineReader, conn db.DatabaseConnection, input string) bool {
 	trimmed := strings.TrimSpace(input)
 	if trimmed == "" {
 		return false

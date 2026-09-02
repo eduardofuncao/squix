@@ -3,9 +3,9 @@ package table
 import (
 	"time"
 
-	tea "charm.land/bubbletea/v2"
 	"github.com/eduardofuncao/squix/internal/config"
 	"github.com/eduardofuncao/squix/internal/db"
+	"github.com/eduardofuncao/squix/internal/tuiio"
 )
 
 func Render(
@@ -39,8 +39,7 @@ func Render(
 	if len(initialStatus) > 0 && initialStatus[0] != "" {
 		model.statusMessage = initialStatus[0]
 	}
-	p := tea.NewProgram(model)
-	finalModel, err := p.Run()
+	finalModel, err := tuiio.RunProgram("table", model)
 	if err != nil {
 		return model, err
 	}

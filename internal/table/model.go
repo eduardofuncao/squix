@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/eduardofuncao/squix/internal/config"
 	"github.com/eduardofuncao/squix/internal/db"
+	"github.com/eduardofuncao/squix/internal/editor"
 	"github.com/eduardofuncao/squix/internal/parser"
 )
 
@@ -16,8 +17,12 @@ type CellPosition struct {
 }
 
 type Model struct {
-	width             int
-	height            int
+	width  int
+	height int
+	// editorSession is non-nil only in the js/wasm build while the
+	// in-terminal editor is open; editorDone maps its result to a Msg.
+	editorSession     *editor.Session
+	editorDone        func(sql string, cancelled bool, err error) tea.Msg
 	selectedRow       int
 	selectedCol       int
 	offsetX           int

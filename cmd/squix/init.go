@@ -33,7 +33,7 @@ func (a *App) handleInit() {
 		if err != nil {
 			if err == initui.ErrAborted {
 				fmt.Println(styles.Error.Render("✗ Init aborted"))
-				os.Exit(0)
+				exitNow(0)
 			}
 			printError("Failed to collect parameters: %v", err)
 		}

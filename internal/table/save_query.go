@@ -2,13 +2,10 @@ package table
 
 import (
 	"fmt"
-	"os"
-	"os/exec"
 	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
 	"github.com/eduardofuncao/squix/internal/db"
 	"github.com/eduardofuncao/squix/internal/editor"
 	"github.com/eduardofuncao/squix/internal/styles"
@@ -52,68 +49,47 @@ func (m Model) saveQuery() (tea.Model, tea.Cmd) {
 	}
 
 	// For unnamed queries, use editor to get the name
-	editorCmd := editor.GetEditorCommand()
 	instructions := fmt.Sprintf("-- Saving query:\n-- %s\n--\n-- Enter the name for this query below\n-- Lines starting with -- will be ignored. Save and exit to confirm, or exit without saving to cancel\n", strings.ReplaceAll(sqlToSave, "\n", "\n-- "))
 
-	tmpFile, err := editor.CreateTempFile("squix-query-name-", instructions)
-	if err != nil {
-		m.statusMessage = lipgloss.NewStyle().Foreground(lipgloss.Color("red")).Render("Error creating temp file")
-		return m, nil
-	}
-	tmpPath := tmpFile.Name()
-	tmpFile.Close()
-
-	cmd := exec.Command(editorCmd, tmpPath)
-	cmd.Stdin = os.Stdin
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-
-	return m, tea.ExecProcess(cmd, func(err error) tea.Msg {
-		defer os.Remove(tmpPath)
-
-		if err != nil {
-			return saveQueryCompleteMsg{success: false, query: db.Query{}}
-		}
-
-		content, readErr := editor.ReadTempFile(tmpPath)
-
-		if readErr != nil {
-			return saveQueryCompleteMsg{success: false, query: db.Query{}}
-		}
-
-		// Extract the name (first non-comment line)
-		lines := strings.Split(string(content), "\n")
-		var name string
-		for _, line := range lines {
-			line = strings.TrimSpace(line)
-			if line != "" && !strings.HasPrefix(line, "--") {
-				name = line
-				break
-			}
-		}
-
-		if name == "" {
-			return saveQueryCompleteMsg{success: false, query: db.Query{}}
-		}
-
-		// Save with the new name
-		queryToSave := db.Query{
-			Name: name,
-			SQL:  sqlToSave,
-			Id:   -1, // New query
-		}
-
-		var savedQuery db.Query
-		if m.saveQueryCallback != nil {
-			var saveErr error
-			savedQuery, saveErr = m.saveQueryCallback(queryToSave)
-			if saveErr != nil {
+	return m.launchEditor(instructions, "squix-query-name-*.sql", editor.CursorAtTop, true, false,
+		func(content string, cancelled bool, err error) tea.Msg {
+			if err != nil || cancelled {
 				return saveQueryCompleteMsg{success: false, query: db.Query{}}
 			}
-		}
 
-		return saveQueryCompleteMsg{success: true, query: savedQuery}
-	})
+			// Extract the name (first non-comment line)
+			lines := strings.Split(string(content), "\n")
+			var name string
+			for _, line := range lines {
+				line = strings.TrimSpace(line)
+				if line != "" && !strings.HasPrefix(line, "--") {
+					name = line
+					break
+				}
+			}
+
+			if name == "" {
+				return saveQueryCompleteMsg{success: false, query: db.Query{}}
+			}
+
+			// Save with the new name
+			queryToSave := db.Query{
+				Name: name,
+				SQL:  sqlToSave,
+				Id:   -1, // New query
+			}
+
+			var savedQuery db.Query
+			if m.saveQueryCallback != nil {
+				var saveErr error
+				savedQuery, saveErr = m.saveQueryCallback(queryToSave)
+				if saveErr != nil {
+					return saveQueryCompleteMsg{success: false, query: db.Query{}}
+				}
+			}
+
+			return saveQueryCompleteMsg{success: true, query: savedQuery}
+		})
 }
 
 func (m Model) handleSaveQueryComplete(msg saveQueryCompleteMsg) (tea.Model, tea.Cmd) {

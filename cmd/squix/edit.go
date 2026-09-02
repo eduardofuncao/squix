@@ -3,9 +3,7 @@ package main
 import (
 	"bufio"
 	"fmt"
-	"log"
 	"os"
-	"os/exec"
 	"strings"
 
 	"github.com/eduardofuncao/squix/internal/config"
@@ -29,53 +27,48 @@ func (a *App) handleEdit() {
 
 func (a *App) editSingleQuery(selector string) {
 	if a.config.CurrentConnection == "" {
-		log.Fatal("No active connection. Use 'squix switch <connection>' or 'squix init' first")
+		printError("No active connection. Use 'squix switch <connection>' or 'squix init' first")
 	}
 
 	if _, ok := a.config.Connections[a.config.CurrentConnection]; !ok {
-		log.Fatalf("Connection %s not found", a.config.CurrentConnection)
+		printError("Connection %s not found", a.config.CurrentConnection)
 	}
 	queries := a.config.QueriesFor(a.config.CurrentConnection)
 
 	// Find the query
 	query, exists := db.FindQueryWithSelector(queries, selector)
 	if !exists {
-		log.Fatalf("Query '%s' not found in connection '%s'", selector, a.config.CurrentConnection)
+		printError("Query '%s' not found in connection '%s'", selector, a.config.CurrentConnection)
 	}
 
 	// Render the single query block (round-trips table/pk metadata too).
 	tmpFile, err := editor.CreateTempFile("squix-edit-query-", config.RenderQuery(query))
 	if err != nil {
-		log.Fatalf("Failed to create temp file: %v", err)
+		printError("Failed to create temp file: %v", err)
 	}
 	tmpPath := tmpFile.Name()
 	defer os.Remove(tmpPath)
 	tmpFile.Close()
 
-	editorCmd, err := editor.CheckEditor()
-	if err != nil {
-		log.Fatal(err)
+	if _, err := editor.CheckEditor(); err != nil {
+		printError("%v", err)
 	}
 
-	cmd := exec.Command(editorCmd, tmpPath)
-	cmd.Stdin = os.Stdin
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	if err := cmd.Run(); err != nil {
-		log.Fatalf("Failed to open editor: %v", err)
+	if err := editor.EditFile(tmpPath); err != nil {
+		printError("Failed to open editor: %v", err)
 	}
 
 	editedData, err := editor.ReadTempFile(tmpPath)
 	if err != nil {
-		log.Fatalf("Failed to read edited file: %v", err)
+		printError("Failed to read edited file: %v", err)
 	}
 
 	parsed, err := config.ParseGroupFile([]byte(editedData))
 	if err != nil {
-		log.Fatalf("Failed to parse edited query: %v", err)
+		printError("Failed to parse edited query: %v", err)
 	}
 	if len(parsed) != 1 {
-		log.Fatalf("Expected exactly one query block, got %d", len(parsed))
+		printError("Expected exactly one query block, got %d", len(parsed))
 	}
 	var edited db.Query
 	for _, q := range parsed {
@@ -99,7 +92,7 @@ func (a *App) editSingleQuery(selector string) {
 	queries[query.Name] = query
 
 	if err := a.config.Save(); err != nil {
-		log.Fatalf("Failed to save config: %v", err)
+		printError("Failed to save config: %v", err)
 	}
 
 	if edited.Name != oldName {
@@ -110,23 +103,22 @@ func (a *App) editSingleQuery(selector string) {
 }
 
 func (a *App) editQueries() {
-	editorCmd, err := editor.CheckEditor()
-	if err != nil {
-		log.Fatal(err)
+	if _, err := editor.CheckEditor(); err != nil {
+		printError("%v", err)
 	}
 
-	a.editQueriesWithEditor(editorCmd)
+	a.editQueriesWithEditor()
 	fmt.Println(styles.Success.Render("✓ Queries edited"))
 }
 
-func (a *App) editQueriesWithEditor(editorCmd string) {
+func (a *App) editQueriesWithEditor() {
 	if a.config.CurrentConnection == "" {
-		log.Fatal("No active connection. Use 'squix switch <connection>' or 'squix init' first")
+		printError("No active connection. Use 'squix switch <connection>' or 'squix init' first")
 	}
 
 	conn, ok := a.config.Connections[a.config.CurrentConnection]
 	if !ok {
-		log.Fatalf("Connection %s not found", a.config.CurrentConnection)
+		printError("Connection %s not found", a.config.CurrentConnection)
 	}
 	queries := a.config.QueriesFor(a.config.CurrentConnection)
 
@@ -139,28 +131,24 @@ func (a *App) editQueriesWithEditor(editorCmd string) {
 
 	tmpFile, err := editor.CreateTempFile("squix-queries-", content.String())
 	if err != nil {
-		log.Fatalf("Failed to create temp file: %v", err)
+		printError("Failed to create temp file: %v", err)
 	}
 	tmpPath := tmpFile.Name()
 	defer os.Remove(tmpPath)
 	tmpFile.Close()
 
-	cmd := exec.Command(editorCmd, tmpPath)
-	cmd.Stdin = os.Stdin
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	if err := cmd.Run(); err != nil {
-		log.Fatalf("Failed to open editor: %v", err)
+	if err := editor.EditFile(tmpPath); err != nil {
+		printError("Failed to open editor: %v", err)
 	}
 
 	editedData, err := editor.ReadTempFile(tmpPath)
 	if err != nil {
-		log.Fatalf("Failed to read edited file: %v", err)
+		printError("Failed to read edited file: %v", err)
 	}
 
 	editedQueries, err := config.ParseGroupFile([]byte(editedData))
 	if err != nil {
-		log.Fatalf("Failed to parse edited queries: %v", err)
+		printError("Failed to parse edited queries: %v", err)
 	}
 	config.AssignIDs(editedQueries)
 
@@ -168,7 +156,7 @@ func (a *App) editQueriesWithEditor(editorCmd string) {
 	a.config.SetQueriesFor(a.config.CurrentConnection, editedQueries)
 
 	if err := a.config.Save(); err != nil {
-		log.Fatalf("Failed to save config: %v", err)
+		printError("Failed to save config: %v", err)
 	}
 
 	fmt.Printf("✓ Updated queries for connection: %s\n", a.config.CurrentConnection)

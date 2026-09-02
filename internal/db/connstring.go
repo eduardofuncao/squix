@@ -39,7 +39,7 @@ func EncodeUserinfo(s string) string {
 
 // findUserinfoDelimiter returns the index of the '@' that separates userinfo
 // from host. It is the first '@' whose following segment (up to the next '/',
-// '?' or '#') contains no other '@' — i.e. a plausible host. This lets a
+// '?' or '#') contains no other '@', i.e. a plausible host. This lets a
 // password containing '@' be encoded (%40) instead of truncating the userinfo
 // early, while an '@' in the path/query/fragment is never mistaken for the
 // delimiter.
