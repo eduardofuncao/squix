@@ -10,6 +10,7 @@ const plain = (s: string) => `<span class="text-[#f8f8f2]">${s}</span>`;
 const cyan = (s: string) => `<span class="text-[#8be9fd]">${s}</span>`;
 const pink = (s: string) => `<span class="text-[#ff79c6] font-bold">${s}</span>`;
 const sep = dim("─".repeat(40));
+const sepTable = dim("─".repeat(51));
 const vsep = dim("│");
 
 const exploreFrame = (selected: number) => {
@@ -26,27 +27,31 @@ ${dim("kj:↑↓ enter:open c:columns /:search")}`;
 
 const tableFrame = (row: number, col: number, michaelSalary = "75000") => {
   const rows = [
-    ["Michael", "Scott", michaelSalary],
-    ["Dwight", "Schrute", "55000"],
+    ["Michael", "Scott", michaelSalary, "Sales"],
+    ["Dwight", "Schrute", "55000", "Sales"],
+    ["Jim", "Halpert", "48000", "Sales"],
+    ["Stanley", "Hudson", "46000", "Sales"],
+    ["Pam", "Beesly", "42000", "Reception"],
   ];
-  const types = ["TEXT", "TEXT", "REAL"];
-  const header = `${pink("α first_name  ")}${vsep}${pink("α last_name   ")}${vsep}${pink("≈ salary")}`;
+  const types = ["TEXT", "TEXT", "REAL", "TEXT"];
+  const widths = [13, 13, 10];
+  const headCell = (txt: string, ci: number) => (ci === 3 ? pink(txt) : pink(txt.padEnd(widths[ci])));
+  const header = [headCell("α first_name", 0), headCell("α last_name", 1), headCell("≈ salary", 2), headCell("α department", 3)].join(vsep);
   const rowLine = (r: number) =>
     rows[r]
       .map((c, ci) => {
-        const text = ci === 2 ? c : c.padEnd(14);
+        const text = ci === 3 ? c : c.padEnd(widths[ci]);
         if (r === row && ci === col) return hl(text);
         const cls = "text-[#f8f8f2]";
         return `<span class="${cls}">${text}</span>`;
       })
       .join(vsep);
-  return `${sep}
+  return `${sepTable}
 ${header}
-${rowLine(0)}
-${rowLine(1)}
+${rows.map((_, r) => rowLine(r)).join("\n")}
 
 ${dim(`${types[col]} ${rows[row][col]}`)}
-${dim(`18x3 | In 0.00s | ${row + 1},${col + 1}  hjkl:↑↓←→ u:update`)}`;
+${dim(`5x4 | In 0.00s | ${row + 1},${col + 1}  hjkl:↑↓←→ u:update`)}`;
 };
 
 const editorFrame = (salary: string, mode = "-- NORMAL --") =>
@@ -70,12 +75,12 @@ ${dim("example.db ready to explore")}`,
   },
   {
     cmd: `squix add high-earners \\
-  "SELECT first_name, salary \\
-   FROM employees WHERE salary > :min"`,
+  "SELECT first_name, last_name, salary, \\
+   department FROM employees WHERE salary > :min"`,
     frames: [`<span class="text-[#50fa7b]">✔</span> Added query "high-earners" to stash`],
   },
   {
-    cmd: "squix run high-earners --min 35000",
+    cmd: "squix run high-earners --min 40000",
     frames: [
       tableFrame(0, 0),
       tableFrame(1, 0),
