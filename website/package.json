@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "build:engine": "sh ../cmd/squix-wasm/build.sh public/learn",
     "preview": "astro preview",
     "check": "astro check"
   },
@@ -14,7 +15,10 @@
     "@astrojs/mdx": "^8.0.0",
     "@tailwindcss/typography": "^0.5.16",
     "@tailwindcss/vite": "^4.1.8",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
     "astro": "^7.2.10",
+    "sql.js": "^1.17.0",
     "tailwindcss": "^4.1.8"
   },
   "devDependencies": {
