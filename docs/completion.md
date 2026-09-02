@@ -52,12 +52,13 @@ After installation, press TAB to autocomplete:
 
 ```bash
 squix [TAB]              # List all commands
-squix run [TAB]          # List queries from current connection
+squix run [TAB]          # List queries from current connection (plus --format/-f)
+squix run -f [TAB]       # csv, json, tsv, html, sql, markdown
 squix switch [TAB]       # List connection names
-squix list [TAB]         # List: queries
+squix list [TAB]         # queries, connections, or query names
 squix edit [TAB]         # List queries to edit
+squix remove [TAB]       # List queries to remove
+squix explore [TAB]      # --oneline/-o, --tables, --views, --matviews, --sequences, --routines, --limit/-l
 ```
 
-**Note:** Query completion draws from your current connection's query library — shared across `{service}:{env}` siblings (e.g. `ecommerce:dev`, `ecommerce:prod` share one library). Use `squix switch <connection>` to change connections.
-
-> Currently unreleased, build from source to make this available
+**Note:** Query completion draws from your current connection's query library, shared across `{service}:{env}` siblings (e.g. `ecommerce:dev`, `ecommerce:prod` share one library). Use `squix switch <connection>` to change connections.

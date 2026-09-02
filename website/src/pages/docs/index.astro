@@ -11,7 +11,7 @@ import CodeBlock from "../../components/CodeBlock.astro";
   <h1>Getting Started</h1>
   <p>
     Squix is a CLI for saving and running SQL queries across many databases. Connect, stash a
-    query, and run it anytime — with a keyboard-driven table viewer and exports.
+    query, and run it anytime, with a keyboard-driven table viewer and exports.
   </p>
 
   <h2>1. Install</h2>
@@ -22,20 +22,20 @@ import CodeBlock from "../../components/CodeBlock.astro";
   <CodeBlock command={'squix init mydb postgres "postgresql://user:pass@localhost:5432/mydb"'} />
   <p>
     If you omit the type, Squix infers it from the connection string. Supported: PostgreSQL, MySQL,
-    SQLite, Oracle, SQL Server, ClickHouse, Firebird, DuckDB and Snowflake.
+    MariaDB, SQLite, Oracle, SQL Server, ClickHouse, Firebird, DuckDB and Snowflake. See <a href="/docs/databases">Databases</a> for connection examples per engine.
   </p>
 
   <h2>3. Stash and run a query</h2>
   <CodeBlock command={'squix add list_users "SELECT * FROM users"\nsquix run list_users'} />
   <p>
-    <code>squix run</code> opens the interactive table viewer. Use the <a href="/docs/features">features guide</a> for parameterized queries, exports and the shell.
+    <code>squix run</code> opens the interactive table viewer. Use the <a href="/docs/features">feature overview</a> for parameterized queries, exports and the shell.
   </p>
 
   <h2>Next steps</h2>
   <ul>
-    <li><a href="/docs/features">Features</a> — query library, TUI, shell, exploration</li>
-    <li><a href="/docs/commands">Commands</a> — full command reference</li>
-    <li><a href="/docs/configuration">Configuration</a> — themes, limits, keybindings</li>
-    <li><a href="/docs/databases">Databases</a> — connection examples per engine</li>
+    <li><a href="/docs/features">Feature Overview</a>: query library, TUI, shell, exploration</li>
+    <li><a href="/docs/commands">All Commands</a>: full command reference</li>
+    <li><a href="/docs/configuration">Configuration</a>: themes, limits, keybindings</li>
+    <li><a href="/docs/databases">Databases</a>: connection examples per engine</li>
   </ul>
 </DocsLayout>

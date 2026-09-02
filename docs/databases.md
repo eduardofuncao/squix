@@ -40,7 +40,7 @@ squix init sqlserver-docker sqlserver "sqlserver://sa:MyStrongPass123@localhost:
 ### SQLite
 
 ```bash
-squix init sqlite-local sqlite file:///home/eduardo/dbeesly/sqlite/mydb.sqlite
+squix init sqlite-local sqlite file:///path/to/mydb.sqlite
 ```
 
 ### DuckDB
@@ -76,7 +76,13 @@ squix init oracle-stg oracle "oracle://myuser:mypassword@localhost:1521/XEPDB1" 
 squix init clickhouse-docker clickhouse "clickhouse://myuser:mypassword@localhost:9000/forestgrove"
 ```
 
-### FireBird
+### Snowflake
+
+```bash
+squix init snowflake-prod snowflake "snowflake://user:password@account/db?warehouse=WAREHOUSE&role=ROLE"
+```
+
+### Firebird
 
 ```bash
 squix init firebird-docker firebird user:masterkey@localhost:3050//var/lib/firebird/data/the_office

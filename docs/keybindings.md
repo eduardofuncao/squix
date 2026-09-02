@@ -37,7 +37,7 @@ When viewing query results in the TUI, you have full Vim-style navigation and ed
 | `Ctrl+s` | Save current query |
 | `H` | Show keyboard shortcuts overlay |
 | `?` | Toggle keybindings help in footer |
-| `q`, `Ctrl+c`, `Esc` | Quit table view |
+| `q`, `Ctrl+c` | Quit table view |
 
 ## Search
 
@@ -66,7 +66,7 @@ Press `Enter` on any cell to open a detailed view that shows the full cell conte
 
 ## Help Overlay
 
-Press `H` to open a categorized keyboard shortcuts reference. The overlay is context-aware — it adjusts the "Actions" section based on the current view (tables list, query without primary key, etc.). Press `H`, `q`, or `Esc` to close.
+Press `H` to open a categorized keyboard shortcuts reference. The overlay is context-aware, it adjusts the "Actions" section based on the current view (tables list, query without primary key, etc.). Press `H`, `q`, or `Esc` to close.
 
 ## Schema Explorer
 
@@ -110,7 +110,7 @@ keybindings:
   help: H
 ```
 
-Keybindings are resolved per **mode** — different views can bind the same key to different actions:
+Keybindings are resolved per **mode**, different views can bind the same key to different actions:
 
 | Mode | Context |
 |------|---------|

@@ -11,13 +11,13 @@ Squix is a CLI tool for managing and executing SQL queries across multiple
 databases (PostgreSQL, MySQL, SQLite, Oracle, SQL Server, ClickHouse, Firebird).
 It stores named queries as `.sql` files in `~/.config/squix/queries/`.
 
-**Shared query libraries:** Connections named `{service}:{env}` (e.g. `ecommerce:dev`, `ecommerce:prod`) share one query library keyed by service — a query added on one is visible on siblings. `conn_string` stays per-connection. See [docs/configuration.md](docs/configuration.md#shared-query-libraries).
+**Shared query libraries:** Connections named `{service}:{env}` (e.g. `ecommerce:dev`, `ecommerce:prod`) share one query library keyed by service, a query added on one is visible on siblings. `conn_string` stays per-connection. See [docs/configuration.md](docs/configuration.md#shared-query-libraries).
 
 ## Critical Rules
 
-1. **Always use `-f` with `squix run` for SELECT queries** — without it, SELECT results open an interactive TUI; non-SELECT queries print a status message either way
-2. **No inline connection flag** — must `squix switch <name>` before queries
-3. **Check connection first** — run `squix status` to verify reachability
+1. **Always use `-f` with `squix run` for SELECT queries**, without it, SELECT results open an interactive TUI; non-SELECT queries print a status message either way
+2. **No inline connection flag**, must `squix switch <name>` before queries
+3. **Check connection first**, run `squix status` to verify reachability
 
 ## Non-Interactive Output
 
@@ -58,7 +58,7 @@ squix explain orders -d 2    # Show FK relationships as ASCII tree
 Explorer TUI keys: `enter`=open, `c`=columns, `r`=relationships,
 `Tab`=fold section, `/`=search in current section. Sections start folded
 (counts shown as `…` while loading) and load fully on unfold. Defaults can be overridden by adding
-`explorer_*` entries under `keybindings:` in config.yaml — see
+`explorer_*` entries under `keybindings:` in config.yaml, see
 docs/keybindings.md.
 
 ## List Queries
@@ -82,17 +82,17 @@ squix run user_by_id 42 -f csv              # positional
 ## Status & Cleanup
 
 ```bash
-squix status                 # Shows: ● postgres/mydb (schema: public) — reachable
+squix status                 # Shows: ● postgres/mydb (schema: public), reachable
 squix remove list_users      # Delete query (no confirmation needed)
 echo y | squix remove -c mydb  # Delete connection (needs confirmation)
 ```
 
 ## Commands to Avoid (Interactive)
 
-- `squix run <query>` without `-f` on a SELECT — opens TUI
-- `squix shell` — interactive REPL
-- `squix edit` — opens `$EDITOR`
-- `squix explore` — interactive schema explorer TUI (use `--oneline`)
-- `squix explore <table>` — opens TUI
-- `squix add <name>` without SQL — opens `$EDITOR`
-- `squix run` with no args — opens `$EDITOR`
+- `squix run <query>` without `-f` on a SELECT, opens TUI
+- `squix shell`, interactive REPL
+- `squix edit`, opens `$EDITOR`
+- `squix explore`, interactive schema explorer TUI (use `--oneline`)
+- `squix explore <table>`, opens TUI
+- `squix add <name>` without SQL, opens `$EDITOR`
+- `squix run` with no args, opens `$EDITOR`

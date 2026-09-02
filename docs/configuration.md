@@ -33,9 +33,9 @@ preceded by a blank line, so mid-SQL occurrences stay part of the body.
 `squix edit` (no arguments) opens the whole group file in your editor; `squix
 edit <name>` opens a single query.
 
-Query ids (shown by `squix list`, usable via `squix run -s <n>`) are assigned by
-position at load time and are not stored in the file. Prefer `squix run -s
-<name>` — names are the stable selector.
+Query ids (shown by `squix list`, usable as `squix run <n>`) are assigned by
+position at load time and are not stored in the file, so they shift when the
+library changes. Prefer `squix run <name>`, names are the stable selector.
 
 ## Shared query libraries
 
@@ -69,7 +69,7 @@ on the others. `analytics` (no colon) gets its own `queries/analytics.sql`.
 ## Row Limit `default_row_limit: 1000`
 All queries are automatically limited to prevent fetching massive result sets. Configure via `default_row_limit` in config or use explicit `LIMIT` in your SQL queries.
 
-Setting `default_row_limit: 0` **disables** automatic limiting — no row-limit clause is appended to your SQL. This matters on databases where the generated limit syntax is unsupported: e.g. Oracle before 12c rejects `FETCH FIRST ... ROWS ONLY` with `ORA-00933: SQL command not properly ended`.
+Setting `default_row_limit: 0` **disables** automatic limiting, no row-limit clause is appended to your SQL. This matters on databases where the generated limit syntax is unsupported: e.g. Oracle before 12c rejects `FETCH FIRST ... ROWS ONLY` with `ORA-00933: SQL command not properly ended`.
 
 Defaults:
 - **Newly created** config files get `default_row_limit: 1000` written on first run.
@@ -119,4 +119,4 @@ keybindings:
   export: ["ctrl+e", "ctrl+x"]
 ```
 
-Overrides only the actions you specify — everything else keeps its default binding. See [Keybindings](keybindings.md) for the full action reference and details on modes.
+Overrides only the actions you specify, everything else keeps its default binding. See [Keybindings](keybindings.md) for the full action reference and details on modes.
