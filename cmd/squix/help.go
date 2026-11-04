@@ -342,7 +342,7 @@ func (a *App) PrintCommandHelp() {
 		fmt.Println("  u                     " + styles.Faint.Render("Update selected cell"))
 		fmt.Println("  d                     " + styles.Faint.Render("Delete current row (requires WHERE clause)"))
 		fmt.Println("  e                     " + styles.Faint.Render("Open the editor to update and rerun query"))
-		fmt.Println("  s                     " + styles.Faint.Render("Save current query"))
+		fmt.Println("  Ctrl+s                " + styles.Faint.Render("Save current query"))
 		fmt.Println("  /                     " + styles.Faint.Render("Search cell content"))
 		fmt.Println("  n / N                 " + styles.Faint.Render("Navigate to next/previous cell match"))
 		fmt.Println("  f                     " + styles.Faint.Render("Search column headers"))

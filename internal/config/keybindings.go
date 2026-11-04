@@ -105,7 +105,7 @@ var DefaultKeybindings = map[Action][]string{
 	ActionDeleteRow: {"D"},
 
 	ActionEditSQL:      {"e"},
-	ActionSaveQuery:    {"s"},
+	ActionSaveQuery:    {"ctrl+s"},
 	ActionSearch:       {"/"},
 	ActionSearchCol:    {"f"},
 	ActionNextMatch:    {"n"},

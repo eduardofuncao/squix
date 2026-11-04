@@ -28,7 +28,7 @@ When viewing query results in the TUI, you have full Vim-style navigation and ed
 | `u` | Update current cell |
 | `D` | Delete current row |
 | `e` | Edit and re-run query |
-| `s` | Save current query |
+| `Ctrl+s` | Save current query |
 | `H` | Show keyboard shortcuts overlay |
 | `?` | Toggle keybindings help in footer |
 | `q`, `Ctrl+c`, `Esc` | Quit table view |
@@ -108,7 +108,7 @@ Unknown action names print a warning at startup. Conflicting keys within the sam
 | `update` | `u` | Update current cell |
 | `delete_row` | `D` | Delete current row |
 | `edit_sql` | `e` | Edit and re-run SQL |
-| `save_query` | `s` | Save current query |
+| `save_query` | `Ctrl+s` | Save current query |
 | `search` | `/` | Search cell content |
 | `search_col` | `f` | Search column names |
 | `next_match` | `n` | Next search match |
