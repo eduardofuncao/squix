@@ -39,20 +39,16 @@ func (m Model) colMatchProgress() (current, total int) {
 func (m Model) startCellSearch() Model {
 	m.searchMode = true
 	m.columnSearchMode = false
-	m.searchQuery = ""
-	m.searchMatches = []CellPosition{}
-	m.cellMatchIdx = 0
-	m.searchCursor = 0
+	m.searchQuery = m.cellSearchQuery
+	m.searchCursor = len(m.searchQuery)
 	return m
 }
 
 func (m Model) startColumnSearch() Model {
 	m.searchMode = true
 	m.columnSearchMode = true
-	m.searchQuery = ""
-	m.searchColMatches = []int{}
-	m.colMatchIdx = 0
-	m.searchCursor = 0
+	m.searchQuery = m.columnSearchQuery
+	m.searchCursor = len(m.searchQuery)
 	return m
 }
 
@@ -62,7 +58,15 @@ func (m Model) handleSearchInput(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	case "enter":
 		return m.executeSearch()
 	case "esc":
-		return m.clearSearch(), nil
+		// Cancel the edit: restore the last executed term, keep matches.
+		m.searchMode = false
+		if m.columnSearchMode {
+			m.searchQuery = m.columnSearchQuery
+		} else {
+			m.searchQuery = m.cellSearchQuery
+		}
+		m.searchCursor = len(m.searchQuery)
+		return m, nil
 	case "backspace":
 		if m.searchCursor > 0 && len(m.searchQuery) > 0 {
 			m.searchQuery = m.searchQuery[:m.searchCursor-1] + m.searchQuery[m.searchCursor:]
@@ -90,11 +94,26 @@ func (m Model) handleSearchInput(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	return m, nil
 }
 
-// executeSearch performs the actual search and shows status
+// executeSearch performs the actual search and shows status. The executed
+// term is persisted per search kind so reopening / or f prefills it; an
+// empty execute clears that kind's term and matches.
 func (m Model) executeSearch() (Model, tea.Cmd) {
 	m.searchMode = false
 
+	if m.columnSearchMode {
+		m.columnSearchQuery = m.searchQuery
+	} else {
+		m.cellSearchQuery = m.searchQuery
+	}
+
 	if m.searchQuery == "" {
+		if m.columnSearchMode {
+			m.searchColMatches = []int{}
+			m.colMatchIdx = 0
+		} else {
+			m.searchMatches = []CellPosition{}
+			m.cellMatchIdx = 0
+		}
 		return m, nil
 	}
 
@@ -223,17 +242,6 @@ func (m Model) searchColumnHeaders() Model {
 		}
 	}
 
-	return m
-}
-
-func (m Model) clearSearch() Model {
-	m.searchMode = false
-	m.columnSearchMode = false
-	m.searchQuery = ""
-	m.searchMatches = []CellPosition{}
-	m.searchColMatches = []int{}
-	m.cellMatchIdx = 0
-	m.colMatchIdx = 0
 	return m
 }
 

@@ -58,14 +58,16 @@ type Model struct {
 	uiVisibility      config.UIVisibility
 	keyMap            *config.KeyMap
 	// Search state
-	searchMode       bool
-	searchQuery      string
-	searchMatches    []CellPosition
-	searchColMatches []int
-	cellMatchIdx     int
-	colMatchIdx      int
-	searchCursor     int
-	columnSearchMode bool
+	searchMode        bool
+	searchQuery       string
+	cellSearchQuery   string
+	columnSearchQuery string
+	searchMatches     []CellPosition
+	searchColMatches  []int
+	cellMatchIdx      int
+	colMatchIdx       int
+	searchCursor      int
+	columnSearchMode  bool
 }
 
 type blinkMsg struct{}
