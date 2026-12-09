@@ -69,6 +69,14 @@ func TestGetIndexes(t *testing.T) {
 	if !idx.Unique {
 		t.Errorf("idx_users_email should be unique")
 	}
+
+	// The UNIQUE constraint on email creates sqlite_autoindex_users_1
+	// (origin 'u'); it must not surface as a user index.
+	for _, got := range indexes {
+		if strings.HasPrefix(got.Name, "sqlite_autoindex") {
+			t.Errorf("autoindex %q leaked into GetIndexes", got.Name)
+		}
+	}
 }
 
 func TestGetColumnsInfo(t *testing.T) {

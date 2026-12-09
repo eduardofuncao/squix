@@ -364,7 +364,7 @@ func (s *SQLiteConnection) GetIndexes(tableName string) ([]IndexInfo, error) {
 			continue
 		}
 
-		if origin == "pk" {
+		if origin == "pk" || origin == "u" {
 			continue
 		}
 
