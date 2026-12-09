@@ -21,6 +21,48 @@ type ForeignKey struct {
 	ReferencedColumn string
 }
 
+type IndexInfo struct {
+	Name       string
+	Columns    []string
+	Unique     bool
+	Definition string
+}
+
+type ColumnInfo struct {
+	Name          string
+	Type          string
+	Nullable      bool
+	Default       string
+	AutoIncrement bool
+}
+
+type RoutineInfo struct {
+	Name string
+	Kind string
+}
+
+type SequenceInfo struct {
+	LastValue   string
+	StartValue  string
+	Increment   string
+	MinValue    string
+	MaxValue    string
+	CacheSize   string
+	Cycle       string
+	OwnerTable  string
+	OwnerColumn string
+}
+
+// ArtifactCounts is a cheap, schema-wide count of named objects used by the
+// explorer to render section sizes before any section is loaded.
+type ArtifactCounts struct {
+	Tables    int
+	Views     int
+	MatViews  int
+	Sequences int
+	Routines  int
+}
+
 func ExtractTableNameFromSQL(sqlQuery string) string {
 	normalized := strings.Join(strings.Fields(strings.ToLower(sqlQuery)), " ")
 

@@ -1,0 +1,23 @@
+# Build from repo root (image reads ./website + ./docs):
+#   docker compose -f docker-compose.website.yml up -d --build
+# Assumes Traefik network/entrypoint/certresolver names match your setup.
+services:
+  squix-site:
+    build:
+      context: .
+      dockerfile: website/Dockerfile
+    image: squix-site:latest
+    restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.squix-site.rule=Host(`squix.eduardofuncao.com`)"
+      - "traefik.http.routers.squix-site.entrypoints=websecure"
+      - "traefik.http.routers.squix-site.tls=true"
+      - "traefik.http.routers.squix-site.tls.certresolver=letsencrypt"
+      - "traefik.http.services.squix-site.loadbalancer.server.port=80"
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true

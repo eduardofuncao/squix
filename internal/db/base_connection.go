@@ -1,6 +1,7 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -14,7 +15,6 @@ type BaseConnection struct {
 	ConnString string
 	Schema     string
 	Queries    map[string]Query
-	LastQuery  Query
 }
 
 func (b *BaseConnection) Open() error {
@@ -62,6 +62,42 @@ func (b *BaseConnection) GetForeignKeys(tableName string) ([]ForeignKey, error) 
 
 func (b *BaseConnection) GetForeignKeysReferencingTable(tableName string) ([]ForeignKey, error) {
 	return []ForeignKey{}, errors.New("GetForeignKeysReferencingTable() not implemented for base connection")
+}
+
+func (b *BaseConnection) GetUniqueConstraints(tableName string) ([]string, error) {
+	return nil, errors.New("GetUniqueConstraints() not implemented for base connection")
+}
+
+func (b *BaseConnection) GetIndexes(tableName string) ([]IndexInfo, error) {
+	return nil, errors.New("GetIndexes() not implemented for base connection")
+}
+
+func (b *BaseConnection) GetColumnsInfo(tableName string) ([]ColumnInfo, error) {
+	return nil, errors.New("GetColumnsInfo() not implemented for base connection")
+}
+
+func (b *BaseConnection) GetMaterializedViews() ([]string, error) {
+	return nil, errors.New("GetMaterializedViews() not implemented for base connection")
+}
+
+func (b *BaseConnection) GetSequences() ([]string, error) {
+	return nil, errors.New("GetSequences() not implemented for base connection")
+}
+
+func (b *BaseConnection) GetSequenceInfo(name string) (*SequenceInfo, error) {
+	return nil, errors.New("GetSequenceInfo() not implemented for base connection")
+}
+
+func (b *BaseConnection) GetRoutines() ([]RoutineInfo, error) {
+	return nil, errors.New("GetRoutines() not implemented for base connection")
+}
+
+func (b *BaseConnection) GetArtifactCounts(ctx context.Context) (ArtifactCounts, error) {
+	return ArtifactCounts{}, errors.New("GetArtifactCounts() not implemented for base connection")
+}
+
+func (b *BaseConnection) GetDefinition(kind, name string) (string, error) {
+	return "", errors.New("GetDefinition() not implemented for base connection")
 }
 
 func (b *BaseConnection) BuildUpdateStatement(
@@ -127,14 +163,6 @@ func (b *BaseConnection) GetDbType() string { return b.DbType }
 
 func (b *BaseConnection) GetConnString() string { return b.ConnString }
 
-func (b *BaseConnection) GetLastQuery() Query { return b.LastQuery }
-
-func (b *BaseConnection) SetLastQuery(
-	query Query,
-) {
-	b.LastQuery = query
-}
-
 func (b *BaseConnection) GetQueries() map[string]Query { return b.Queries }
 
 func (b *BaseConnection) SetQueries(
@@ -149,4 +177,13 @@ func (b *BaseConnection) SetSchema(
 	schema string,
 ) {
 	b.Schema = schema
+}
+
+// countQuery runs a single-value COUNT query and returns the number.
+func countQuery(ctx context.Context, db *sql.DB, query string, args ...any) (int, error) {
+	var n int
+	if err := db.QueryRowContext(ctx, query, args...).Scan(&n); err != nil {
+		return 0, err
+	}
+	return n, nil
 }

@@ -1,0 +1,100 @@
+---
+import "../styles/global.css";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import { getCollection } from "astro:content";
+
+interface Entry {
+  slug: string;
+  title: string;
+}
+interface Props {
+  title: string;
+  description: string;
+  current: string;
+}
+const { title, description, current } = Astro.props;
+
+const entries: Entry[] = (await getCollection("docs"))
+  .sort((a, b) => a.data.order - b.data.order || (a.data.title ?? a.id).localeCompare(b.data.title ?? b.id))
+  .map((e) => ({ slug: e.id, title: e.data.title ?? e.id }));
+
+const navClass = (slug: string) =>
+  ["block hover:text-squix-accent-dark", current === slug ? "font-bold text-squix-accent-dark" : "text-squix-text/70"].join(" ");
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="description" content={description} />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <link rel="icon" href="https://fav.farm/🐿️" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Squix" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <title>{title}</title>
+  </head>
+  <body class="flex flex-col w-full max-w-6xl mx-auto items-center gap-8 sm:gap-12 px-6 lg:px-8 min-h-dvh">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 bg-squix-accent !text-squix-text px-4 py-2 rounded"
+    >
+      Skip to main content
+    </a>
+    <Header />
+    <main id="main-content" class="w-full flex-grow">
+      <div class="relative w-full max-w-[680px] mx-auto">
+          <aside class="hidden xl:block absolute top-0 right-full mr-10 w-52" aria-label="Docs navigation">
+            <nav class="sticky top-8 flex flex-col gap-2 text-sm">
+              <a href="/docs" class={navClass("index")}>Getting Started</a>
+              {
+                entries.map((e) => (
+                  <a href={`/docs/${e.slug}`} class={navClass(e.slug)}>
+                    {e.title}
+                  </a>
+                ))
+              }
+            </nav>
+          </aside>
+
+          <button
+            id="docs-nav-toggle"
+            class="xl:hidden mb-4 w-full text-left rounded-lg border-2 border-squix-text bg-squix-accent/40 px-4 py-2 font-bold"
+            aria-expanded="false"
+            aria-controls="docs-nav-mobile"
+          >
+            Docs menu
+          </button>
+          <div id="docs-nav-mobile" class="xl:hidden hidden mb-6 rounded-lg border-2 border-squix-text/30 bg-background px-4 py-3">
+            <nav class="flex flex-col gap-2 text-sm">
+              <a href="/docs" class={navClass("index")}>Getting Started</a>
+              {
+                entries.map((e) => (
+                  <a href={`/docs/${e.slug}`} class={navClass(e.slug)}>
+                    {e.title}
+                  </a>
+                ))
+              }
+            </nav>
+          </div>
+
+          <article class="w-full max-w-[680px] mx-auto prose">
+            <slot />
+          </article>
+        </div>
+      </main>
+      <Footer />
+  </body>
+</html>
+
+<script>
+  const toggle = document.getElementById("docs-nav-toggle");
+  const panel = document.getElementById("docs-nav-mobile");
+  toggle?.addEventListener("click", () => {
+    const open = panel?.classList.toggle("hidden") === false;
+    toggle.setAttribute("aria-expanded", String(open));
+  });
+</script>

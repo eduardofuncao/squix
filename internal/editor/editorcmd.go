@@ -1,4 +1,4 @@
-package table
+package editor
 
 import (
 	"fmt"
@@ -7,8 +7,8 @@ import (
 	"strings"
 )
 
-// buildEditorCommand creates an exec. Cmd with cursor positioning based on the editor type
-func buildEditorCommand(editorCmd, tmpPath, content string, cursorHint cursorPositionHint) *exec.Cmd {
+// BuildCommand creates an exec.Cmd with cursor positioning based on the editor type
+func BuildCommand(editorCmd, tmpPath, content string, cursorHint CursorHint) *exec.Cmd {
 	line, col := findCursorPosition(content, cursorHint)
 
 	switch editorCmd {
@@ -30,16 +30,16 @@ func buildEditorCommand(editorCmd, tmpPath, content string, cursorHint cursorPos
 	}
 }
 
-type cursorPositionHint int
+type CursorHint int
 
 const (
-	CursorAtTop        cursorPositionHint = iota // Top of file (line 1, col 1)
-	CursorAtUpdateValue                          // Inside the value in UPDATE SET col = 'value'
-	CursorAtWhereClause                          // Inside the value in WHERE col = 'value'
-	CursorAtEndOfFile                            // At the end of the file
+	CursorAtTop         CursorHint = iota // Top of file (line 1, col 1)
+	CursorAtUpdateValue                   // Inside the value in UPDATE SET col = 'value'
+	CursorAtWhereClause                   // Inside the value in WHERE col = 'value'
+	CursorAtEndOfFile                     // At the end of the file
 )
 
-func findCursorPosition(content string, hint cursorPositionHint) (line int, col int) {
+func findCursorPosition(content string, hint CursorHint) (line int, col int) {
 	lines := strings.Split(content, "\n")
 
 	switch hint {

@@ -3,6 +3,7 @@
 package db
 
 import (
+	"context"
 	"crypto/rsa"
 	"database/sql"
 	"encoding/pem"
@@ -346,6 +347,274 @@ func (s *SnowflakeConnection) GetInfoSQL(infoType string) string {
 	default:
 		return ""
 	}
+}
+
+func (s *SnowflakeConnection) GetIndexes(tableName string) ([]IndexInfo, error) {
+	return nil, nil
+}
+
+func (s *SnowflakeConnection) GetColumnsInfo(tableName string) ([]ColumnInfo, error) {
+	if s.db == nil {
+		return nil, fmt.Errorf("database is not open")
+	}
+
+	query := `
+		SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE = 'YES', COALESCE(COLUMN_DEFAULT, '')
+		FROM INFORMATION_SCHEMA.COLUMNS
+		WHERE TABLE_NAME = ?
+		ORDER BY ORDINAL_POSITION
+	`
+
+	rows, err := s.db.Query(query, strings.ToUpper(tableName))
+	if err != nil {
+		return nil, fmt.Errorf("failed to query columns info: %w", err)
+	}
+	defer rows.Close()
+
+	var columns []ColumnInfo
+	for rows.Next() {
+		var col ColumnInfo
+		if err := rows.Scan(&col.Name, &col.Type, &col.Nullable, &col.Default); err != nil {
+			return nil, fmt.Errorf("failed to scan columns info: %w", err)
+		}
+		columns = append(columns, col)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to scan columns info: %w", err)
+	}
+
+	return columns, nil
+}
+
+func (s *SnowflakeConnection) GetMaterializedViews() ([]string, error) {
+	if s.db == nil {
+		return nil, fmt.Errorf("database is not open")
+	}
+
+	rows, err := s.db.Query(`
+		SELECT TABLE_NAME
+		FROM INFORMATION_SCHEMA.TABLES
+		WHERE TABLE_TYPE = 'MATERIALIZED VIEW'
+		ORDER BY TABLE_NAME
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query materialized views: %w", err)
+	}
+	defer rows.Close()
+
+	var views []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err == nil {
+			views = append(views, name)
+		}
+	}
+
+	return views, nil
+}
+
+func (s *SnowflakeConnection) GetSequences() ([]string, error) {
+	if s.db == nil {
+		return nil, fmt.Errorf("database is not open")
+	}
+
+	rows, err := s.db.Query(`
+		SELECT SEQUENCE_NAME
+		FROM INFORMATION_SCHEMA.SEQUENCES
+		ORDER BY SEQUENCE_NAME
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query sequences: %w", err)
+	}
+	defer rows.Close()
+
+	var sequences []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err == nil {
+			sequences = append(sequences, name)
+		}
+	}
+
+	return sequences, nil
+}
+
+func (s *SnowflakeConnection) GetRoutines() ([]RoutineInfo, error) {
+	if s.db == nil {
+		return nil, fmt.Errorf("database is not open")
+	}
+
+	rows, err := s.db.Query(`
+		SELECT PROCEDURE_NAME, 'procedure' FROM INFORMATION_SCHEMA.PROCEDURES
+		UNION ALL
+		SELECT FUNCTION_NAME, 'function' FROM INFORMATION_SCHEMA.FUNCTIONS
+		ORDER BY 1
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query routines: %w", err)
+	}
+	defer rows.Close()
+
+	var routines []RoutineInfo
+	for rows.Next() {
+		var r RoutineInfo
+		if err := rows.Scan(&r.Name, &r.Kind); err == nil {
+			routines = append(routines, r)
+		}
+	}
+
+	return routines, nil
+}
+
+func (s *SnowflakeConnection) GetArtifactCounts(ctx context.Context) (ArtifactCounts, error) {
+	if s.db == nil {
+		return ArtifactCounts{}, fmt.Errorf("database is not open")
+	}
+
+	tables, err := countQuery(ctx, s.db, `
+		SELECT COUNT(*)
+		FROM INFORMATION_SCHEMA.TABLES
+		WHERE TABLE_TYPE = 'BASE TABLE'
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count tables: %w", err)
+	}
+
+	views, err := countQuery(ctx, s.db, `SELECT COUNT(*) FROM INFORMATION_SCHEMA.VIEWS`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count views: %w", err)
+	}
+
+	matViews, err := countQuery(ctx, s.db, `
+		SELECT COUNT(*)
+		FROM INFORMATION_SCHEMA.TABLES
+		WHERE TABLE_TYPE = 'MATERIALIZED VIEW'
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count materialized views: %w", err)
+	}
+
+	sequences, err := countQuery(ctx, s.db, `SELECT COUNT(*) FROM INFORMATION_SCHEMA.SEQUENCES`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count sequences: %w", err)
+	}
+
+	routines, err := countQuery(ctx, s.db, `
+		SELECT
+			(SELECT COUNT(*) FROM INFORMATION_SCHEMA.PROCEDURES)
+			+ (SELECT COUNT(*) FROM INFORMATION_SCHEMA.FUNCTIONS)
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count routines: %w", err)
+	}
+
+	return ArtifactCounts{
+		Tables:    tables,
+		Views:     views,
+		MatViews:  matViews,
+		Sequences: sequences,
+		Routines:  routines,
+	}, nil
+}
+
+func (s *SnowflakeConnection) GetDefinition(kind, name string) (string, error) {
+	if s.db == nil {
+		return "", fmt.Errorf("database is not open")
+	}
+
+	upperName := strings.ToUpper(name)
+	objectType := ""
+
+	switch kind {
+	case "routine":
+		return s.routineDefinition(upperName)
+	case "table", "view", "matview":
+		objectType = "TABLE"
+	default:
+		return "", fmt.Errorf("unsupported kind: %s", kind)
+	}
+
+	var def string
+	if err := s.db.QueryRow(
+		`SELECT GET_DDL(?, ?)`,
+		objectType, upperName,
+	).Scan(&def); err != nil {
+		return "", fmt.Errorf("failed to generate DDL: %w", err)
+	}
+	return def, nil
+}
+
+// routineDefinition fetches DDL for every overload of a routine. GET_DDL
+// needs the argument signature to disambiguate overloads, so the qualified
+// name is built from ARGUMENT_DATA_TYPES (e.g. "MY_PROC(NUMBER, VARCHAR)").
+func (s *SnowflakeConnection) routineDefinition(upperName string) (string, error) {
+	kinds := []struct {
+		objectType string
+		query      string
+	}{
+		{"PROCEDURE", `SELECT ARGUMENT_DATA_TYPES FROM INFORMATION_SCHEMA.PROCEDURES WHERE PROCEDURE_NAME = ?`},
+		{"FUNCTION", `SELECT ARGUMENT_DATA_TYPES FROM INFORMATION_SCHEMA.FUNCTIONS WHERE FUNCTION_NAME = ?`},
+	}
+
+	for _, rk := range kinds {
+		rows, err := s.db.Query(rk.query, upperName)
+		if err != nil {
+			return "", fmt.Errorf("failed to query routine signatures: %w", err)
+		}
+
+		var sigs []string
+		for rows.Next() {
+			var sig sql.NullString
+			if err := rows.Scan(&sig); err == nil {
+				sigs = append(sigs, sig.String)
+			}
+		}
+		rows.Close()
+		if len(sigs) == 0 {
+			continue
+		}
+
+		var defs []string
+		for _, sig := range sigs {
+			qualified := fmt.Sprintf("%s(%s)", upperName, sig)
+			var def string
+			if err := s.db.QueryRow(`SELECT GET_DDL(?, ?)`, rk.objectType, qualified).Scan(&def); err != nil {
+				return "", fmt.Errorf("failed to generate DDL: %w", err)
+			}
+			defs = append(defs, def)
+		}
+		return strings.Join(defs, "\n\n"), nil
+	}
+
+	return "", fmt.Errorf("routine not found: %s", upperName)
+}
+
+func (s *SnowflakeConnection) GetSequenceInfo(name string) (*SequenceInfo, error) {
+	if s.db == nil {
+		return nil, fmt.Errorf("database is not open")
+	}
+
+	var info SequenceInfo
+	err := s.db.QueryRow(`
+		SELECT CAST(START_VALUE AS VARCHAR),
+		       CAST(INCREMENT AS VARCHAR),
+		       CAST(MIN_VALUE AS VARCHAR),
+		       CAST(MAX_VALUE AS VARCHAR),
+		       CAST(CACHE_SIZE AS VARCHAR)
+		FROM INFORMATION_SCHEMA.SEQUENCES
+		WHERE SEQUENCE_NAME = ?
+	`, strings.ToUpper(name)).Scan(
+		&info.StartValue,
+		&info.Increment,
+		&info.MinValue,
+		&info.MaxValue,
+		&info.CacheSize,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("no sequence found for %s: %w", name, err)
+	}
+	// INFORMATION_SCHEMA.SEQUENCES carries no current value or cycle flag.
+	return &info, nil
 }
 
 func (s *SnowflakeConnection) GetTables() ([]string, error) {

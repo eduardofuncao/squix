@@ -38,6 +38,8 @@ squix run 2
 squix run emp_by_salary --edit
 ```
 
+> **Shared libraries:** Connections named `{service}:{env}` (e.g. `ecommerce:dev`, `ecommerce:prod`) share one query library — a query added on one is visible on the others. See [Shared query libraries](configuration.md#shared-query-libraries).
+
 <img width="1188" height="714" alt="image" src="https://github.com/user-attachments/assets/016c7a61-ace4-49cc-9375-564ee6089899" />
 
 ## TUI Table Viewer
@@ -77,17 +79,22 @@ squix status
 Explore your database schema and visualize relationships between tables.
 
 ```bash
-# List all tables and views in multi-column format
+# Open the interactive schema explorer. Sections start folded with object
+# counts (`…` while counting); unfolding loads that section fully.
+# Keybinds: enter = open, c = columns, i = indexes, d = DDL/source,
+#           r = relationships, Tab = fold, / = search current section, H = help
 squix explore
+
+# Scriptable listing: print artifact names one per line (all by default)
+squix explore --oneline
+squix explore --oneline --views       # views only
+squix explore --oneline --tables --views   # tables and views only
 
 # Query a table directly
 squix explore employees --limit 100
 
 # View a local CSV file in the results view (read-only)
 squix explore sales.csv
-
-# Open tables in the results view, use Enter to query everything in the table
-squix tables
 
 # Visualize foreign key relationships
 squix explain employees

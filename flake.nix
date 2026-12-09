@@ -13,7 +13,7 @@
           inherit system;
         };
 
-        version = "0.5.4-beta"; # update when cutting a release
+        version = "0.6.0-beta"; # update when cutting a release
 
         mkSquix = { pname, tags ? [ ] }: pkgs.buildGoModule {
           inherit pname version tags;

@@ -62,6 +62,35 @@ Press `Enter` on any cell to open a detailed view that shows the full cell conte
 
 Press `H` to open a categorized keyboard shortcuts reference. The overlay is context-aware — it adjusts the "Actions" section based on the current view (tables list, query without primary key, etc.). Press `H`, `q`, or `Esc` to close.
 
+## Schema Explorer
+
+`squix explore` opens an interactive schema explorer with foldable sections for Tables, Views, Materialized Views, Sequences and Routines. Sections show object counts (`…` while counting) and start folded; unfolding loads that section fully.
+
+| Key | Action |
+|-----|--------|
+| `j`, `↓`, `k`, `↑` | Move selection |
+| `g` / `G` | Jump to top / bottom |
+| `Ctrl+u`, `Ctrl+d` | Page up / down |
+| `enter` | Open selected item, unfold header, or retry a failed section |
+| `enter` on item | Run `SELECT *` on selected table/view/matview |
+| `c` | Show columns metadata in the results view |
+| `i` | Show indexes in the results view |
+| `d` | Open CREATE statement / routine source in `$EDITOR` |
+| `r` | Show relationships tree (scrollable panel) |
+| `Tab` | Fold/unfold current section |
+| `/` | Search in current section (loads it first if needed) |
+| `n` / `N` | Next/previous match |
+| `H` | Show keyboard shortcuts overlay |
+| `?` | Toggle keybindings help in footer |
+| `q`, `ctrl+c` | Quit |
+
+**In the relationships panel:**
+
+| Key | Action |
+|-----|--------|
+| `j`, `↓`, `k`, `↑` | Scroll (`move_down` / `move_up`) |
+| `q`, `ctrl+c` | Close panel (`quit`) |
+
 ## Configurable Keybindings
 
 All keybindings can be customized in `~/.config/squix/config.yaml` under the `keybindings` key. Each action accepts a single key or a list of keys.
@@ -82,6 +111,8 @@ Keybindings are resolved per **mode** — different views can bind the same key 
 | `normal` | Main table view |
 | `detail` | Cell detail view (opened with `Enter`) |
 | `help` | Help overlay |
+| `explorer` | Schema explorer list view |
+| `explorer_relations` | Explorer relationships panel |
 
 Unknown action names print a warning at startup. Conflicting keys within the same mode also print a warning.
 
@@ -125,3 +156,9 @@ Unknown action names print a warning at startup. Conflicting keys within the sam
 | `detail_scroll_down` | `j`, `down` | Scroll detail view down |
 | `detail_open` | `o` | Open value in editor (detail view) |
 | `help_close` | `H`, `q`, `esc` | Close help overlay |
+| `explorer_select` | `enter` | SELECT * from selected item (explorer) |
+| `explorer_columns` | `c` | Show columns metadata (explorer) |
+| `explorer_indexes` | `i` | Show indexes (explorer) |
+| `explorer_definition` | `d` | Open definition in `$EDITOR` (explorer) |
+| `explorer_relations` | `r` | Show relationships tree (explorer) |
+| `explorer_toggle_fold` | `tab` | Fold/unfold current section (explorer) |

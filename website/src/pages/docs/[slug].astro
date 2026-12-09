@@ -1,0 +1,24 @@
+---
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import { getCollection, render } from "astro:content";
+
+export async function getStaticPaths() {
+  const docs = await getCollection("docs");
+  return docs.map((d) => ({
+    params: { slug: d.id },
+    props: { doc: d },
+  }));
+}
+
+const { doc } = Astro.props;
+const { Content } = await render(doc);
+const title = doc.data.title ?? doc.id;
+---
+
+<DocsLayout
+  title={`${title} · Squix Docs`}
+  description={doc.data.description ?? `Squix documentation: ${title}.`}
+  current={doc.id}
+>
+  <Content />
+</DocsLayout>

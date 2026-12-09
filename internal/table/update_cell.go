@@ -43,7 +43,7 @@ func (m Model) updateCell() (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
-	cmd := buildEditorCommand(editorCmd, tmpPath, updateStmt, CursorAtUpdateValue)
+	cmd := editor.BuildCommand(editorCmd, tmpPath, updateStmt, editor.CursorAtUpdateValue)
 
 	return m, tea.ExecProcess(cmd, func(err error) tea.Msg {
 		// Check if file was modified

@@ -1,0 +1,147 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@font-face {
+  font-family: "Maple Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://cdn.jsdelivr.net/fontsource/fonts/maple-mono@latest/latin-400-normal.woff2)
+    format("woff2");
+}
+@font-face {
+  font-family: "Maple Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(https://cdn.jsdelivr.net/fontsource/fonts/maple-mono@latest/latin-700-normal.woff2)
+    format("woff2");
+}
+
+@theme {
+  --color-background: #fef6ba;
+  --color-squix-text: #1a1a1a;
+  --color-squix-accent: #45ffca;
+  --color-squix-accent-dark: #0b6b52;
+  --color-squix-pink: #ffb6d9;
+  --color-squix-purple: #d67bff;
+  --color-squix-terminal: #292929;
+
+  --font-mono: "Maple Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: "Maple Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+html {
+  background-color: var(--color-background);
+  background-image: linear-gradient(
+    180deg,
+    #fdf0a1 0%,
+    #fdf2a7 60px,
+    #fef4ae 130px,
+    #fef5b5 200px,
+    var(--color-background) 280px
+  );
+  background-repeat: no-repeat;
+  min-height: 100%;
+}
+
+body {
+  font-family: "Maple Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 18px;
+  line-height: 1.6;
+  letter-spacing: 0;
+  color: var(--color-squix-text);
+  background: transparent;
+}
+
+::selection {
+  background: var(--color-squix-pink);
+}
+
+p {
+  margin-bottom: 1rem;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-weight: 700;
+  line-height: 1.25;
+  margin-bottom: 0.75rem;
+}
+
+h1 {
+  font-size: 2.5rem;
+}
+h2 {
+  font-size: 2rem;
+}
+h3 {
+  font-size: 1.75rem;
+}
+h4 {
+  font-size: 1.5rem;
+}
+
+@media (max-width: 640px) {
+  p {
+    font-size: 1rem;
+    line-height: 1.6;
+    margin-bottom: 0.875rem;
+  }
+  h1 {
+    font-size: 1.875rem;
+  }
+  h2 {
+    font-size: 1.5rem;
+  }
+  h3 {
+    font-size: 1.375rem;
+  }
+}
+
+.prose {
+  --tw-prose-body: var(--color-squix-text);
+  --tw-prose-headings: var(--color-squix-text);
+  --tw-prose-links: var(--color-squix-accent-dark);
+  --tw-prose-bold: var(--color-squix-text);
+  --tw-prose-code: var(--color-squix-text);
+  --tw-prose-quotes: var(--color-squix-text);
+  --tw-prose-hr: color-mix(in srgb, var(--color-squix-text) 20%, transparent);
+}
+.prose :where(a):not(:where([class~="not-prose"] *)) {
+  color: var(--color-squix-accent-dark);
+  font-weight: 700;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.prose :where(a):not(:where([class~="not-prose"] *)):hover {
+  text-decoration-color: var(--color-squix-purple);
+}
+.prose :where(code):not(:where([class~="not-prose"], pre *, pre)) {
+  background: color-mix(in srgb, var(--color-squix-purple) 25%, transparent);
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+.prose :where(code):not(:where([class~="not-prose"], pre *, pre))::before,
+.prose :where(code):not(:where([class~="not-prose"], pre *, pre))::after {
+  content: "";
+}
+.prose :where(pre):not(:where([class~="not-prose"] *)) {
+  background: var(--color-squix-terminal);
+  color: #c5c8c6;
+  border-radius: 0.75rem;
+  font-family: var(--font-mono);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.prose :where(table):not(:where([class~="not-prose"] *)) {
+  font-size: 0.85rem;
+}
+.prose :where(th):not(:where([class~="not-prose"] *)) {
+  color: var(--color-squix-text);
+}

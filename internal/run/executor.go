@@ -28,7 +28,10 @@ type ExecutionParams struct {
 	DisplaySQL   string // Human-readable SQL with values substituted (for TUI display)
 }
 
-func ExecuteSelect(sql, queryName string, params ExecutionParams) error {
+// ExecuteSelect runs a SELECT and renders the interactive result table. It
+// returns the number of rows in the result set (0 when the query matched
+// nothing) alongside any execution error.
+func ExecuteSelect(sql, queryName string, params ExecutionParams) (int, error) {
 	start := time.Now()
 	done := make(chan struct{})
 	go spinner.CircleWaitWithTimer(done)
@@ -49,31 +52,28 @@ func ExecuteSelect(sql, queryName string, params ExecutionParams) error {
 	// Execute the query with or without parameters
 	var err error
 	var rows any
-	if params.Args != nil && len(params.Args) > 0 {
+	if len(params.Args) > 0 {
 		rows, err = params.Connection.ExecQuery(sql, params.Args...)
 	} else {
 		rows, err = params.Connection.ExecQuery(sql)
 	}
 	if err != nil {
-		done <- struct{}{}
-		fmt.Print("\r\033[2K")
-		return fmt.Errorf("query execution failed: %w", err)
+		spinner.Stop(done)
+		return 0, fmt.Errorf("query execution failed: %w", err)
 	}
 
 	// Format the results
 	columns, columnTypes, data, err := db.FormatTableDataWithTypes(rows.(*stdlib.Rows))
 	if err != nil {
-		done <- struct{}{}
-		fmt.Print("\r\033[2K")
-		return fmt.Errorf("formatting failed: %w", err)
+		spinner.Stop(done)
+		return 0, fmt.Errorf("formatting failed: %w", err)
 	}
 
-	done <- struct{}{}
-	fmt.Print("\r\033[2K")
+	spinner.Stop(done)
 	elapsed := time.Since(start)
 	if len(data) == 0 {
 		fmt.Println("No results found")
-		return nil
+		return 0, nil
 	}
 
 	// Create query object
@@ -95,16 +95,16 @@ func ExecuteSelect(sql, queryName string, params ExecutionParams) error {
 	for {
 		model, err := table.Render(columns, columnTypes, data, elapsed, params.Connection, tableName, primaryKey, q, params.Config.DefaultColumnWidth, params.Config.UIVisibility, params.Config.KeyMap, params.SaveCallback, statusMessage)
 		if err != nil {
-			return fmt.Errorf("error rendering table: %w", err)
+			return 0, fmt.Errorf("error rendering table: %w", err)
 		}
 
 		if !model.ShouldRerunQuery() || params.OnRerun == nil {
-			return nil
+			return len(data), nil
 		}
 
 		err = params.OnRerun(model.GetEditedQuery().SQL)
 		if err == nil {
-			return nil
+			return len(data), nil
 		}
 
 		// The rerun failed: track the attempted edit as the current query so the
@@ -121,13 +121,12 @@ func ExecuteNonSelect(params ExecutionParams) {
 
 	var result stdlib.Result
 	var err error
-	if params.Args != nil && len(params.Args) > 0 {
+	if len(params.Args) > 0 {
 		result, err = params.Connection.Exec(params.Query.SQL, params.Args...)
 	} else {
 		result, err = params.Connection.Exec(params.Query.SQL)
 	}
-	done <- struct{}{}
-	fmt.Print("\r\033[2K")
+	spinner.Stop(done)
 	elapsed := time.Since(start)
 
 	if err != nil {
@@ -171,7 +170,7 @@ func ExecuteExportWithOpenConn(params ExecutionParams, format string) error {
 	// Non-SELECT
 	start := time.Now()
 	var err error
-	if params.Args != nil && len(params.Args) > 0 {
+	if len(params.Args) > 0 {
 		_, err = params.Connection.Exec(params.Query.SQL, params.Args...)
 	} else {
 		_, err = params.Connection.Exec(params.Query.SQL)
@@ -200,7 +199,7 @@ func executeExportSelect(sql string, params ExecutionParams, format string) erro
 	// Execute query
 	var err error
 	var rows any
-	if params.Args != nil && len(params.Args) > 0 {
+	if len(params.Args) > 0 {
 		rows, err = params.Connection.ExecQuery(sql, params.Args...)
 	} else {
 		rows, err = params.Connection.ExecQuery(sql)
@@ -237,7 +236,8 @@ func executeExportSelect(sql string, params ExecutionParams, format string) erro
 
 func ExecuteWithOpenConn(params ExecutionParams) error {
 	if IsSelectQuery(params.Query.SQL) {
-		return ExecuteSelect(params.Query.SQL, params.Query.Name, params)
+		_, err := ExecuteSelect(params.Query.SQL, params.Query.Name, params)
+		return err
 	}
 	ExecuteNonSelect(params)
 	return nil

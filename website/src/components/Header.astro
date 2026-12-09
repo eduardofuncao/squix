@@ -1,0 +1,104 @@
+---
+const demo = "https://squix.live.eduardofuncao.com";
+const github = "https://github.com/eduardofuncao/squix";
+const matrix = "https://matrix.to/#/#squix-sql:matrix.org";
+---
+
+<header class="flex justify-between w-full sm:pt-8 pt-4 items-center relative">
+
+  <h1 class="!mb-0"><a href="/" aria-label="Squix home" class="font-bold lowercase tracking-tight text-squix-text/80">
+    squix
+  </a></h1>
+
+  <nav class="hidden sm:flex gap-5 items-center text-squix-text/80" aria-label="Main">
+    <a
+      href="/docs"
+      class="font-bold no-underline text-squix-text/80 decoration-squix-accent-dark decoration-2 underline-offset-4 hover:underline"
+    >
+      docs
+    </a>
+    <div class="relative group flex items-center">
+      <a
+        href={demo}
+        target="_blank"
+        rel="noopener"
+        class="font-bold no-underline text-squix-text/80 decoration-squix-accent-dark decoration-2 underline-offset-4 hover:underline"
+      >
+        demo
+      </a>
+      <div class="absolute top-full left-1/2 -translate-x-1/2 hidden group-hover:block mt-2 bg-squix-text text-background text-xs font-bold px-3 py-1.5 rounded shadow-lg z-10 pointer-events-none after:content-[''] after:absolute after:-top-[4px] after:left-1/2 after:-translate-x-1/2 after:border-l-[5px] after:border-l-transparent after:border-r-[5px] after:border-r-transparent after:border-b-[5px] after:border-b-squix-text">
+        desktop only
+      </div>
+    </div>
+    <a
+      href="mailto:squix@eduardofuncao.com"
+      aria-label="Email"
+      class="text-squix-text/80 hover:text-squix-accent-dark shrink-0"
+    >
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6zm-2 0l-8 5-8-5h16zm0 12H4V8l8 5 8-5v10z"/>
+      </svg>
+    </a>
+    <a
+      href={github}
+      target="_blank"
+      rel="noopener"
+      aria-label="GitHub"
+      class="text-squix-text/80 hover:text-squix-accent-dark shrink-0"
+    >
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.2.8-.5v-1.7c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.5-2.7 5.5-5.3 5.8.4.4.8 1.1.8 2.2v3.3c0 .3.2.6.8.5 4.6-1.5 7.9-5.8 7.9-10.9C23.5 5.7 18.3.5 12 .5Z" />
+      </svg>
+    </a>
+    <a
+      href={matrix}
+      target="_blank"
+      rel="noopener"
+      aria-label="Matrix chat"
+      class="text-squix-text/80 hover:text-squix-accent-dark shrink-0"
+    >
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M.632.55v22.9H2.28V24H0V0h2.28v.55zm7.043 7.26v1.157h.033c.309-.443.683-.784 1.117-1.024.433-.245.936-.365 1.5-.365.54 0 1.033.107 1.481.314.448.208.785.582 1.02 1.108.254-.374.6-.706 1.034-.992.434-.287.95-.43 1.546-.43.453 0 .872.056 1.26.167.388.11.716.286.993.53.276.245.489.559.646.951.152.392.23.863.23 1.417v5.728h-2.349V11.52c0-.286-.01-.559-.032-.812a1.755 1.755 0 0 0-.18-.66 1.106 1.106 0 0 0-.438-.448c-.194-.11-.457-.166-.785-.166-.332 0-.6.064-.803.189a1.38 1.38 0 0 0-.48.499 1.946 1.946 0 0 0-.231.696 5.56 5.56 0 0 0-.06.785v4.768h-2.35v-4.8c0-.254-.004-.503-.018-.752a2.074 2.074 0 0 0-.143-.688 1.052 1.052 0 0 0-.415-.503c-.194-.125-.476-.19-.854-.19-.111 0-.259.024-.439.074-.18.051-.36.143-.53.282-.171.138-.319.337-.439.595-.12.259-.18.6-.18 1.02v4.966H5.46V7.81zm15.693 15.64V.55H21.72V0H24v24h-2.28v-.55z" />
+      </svg>
+    </a>
+    <a
+      href="/install"
+      class="ml-2 shrink-0 rounded-full bg-squix-accent px-5 py-[7px] font-bold !text-squix-text shadow-lg hover:scale-105 transition-transform active:translate-x-1 active:translate-y-1"
+    >
+      install
+    </a>
+  </nav>
+
+  <button
+    id="menu-btn"
+    class="sm:hidden flex flex-col justify-center items-center w-8 h-8 space-y-1.5"
+    aria-label="Open menu"
+    aria-expanded="false"
+    aria-controls="mobile-menu"
+  >
+    <span class="block w-6 h-0.5 bg-current"></span>
+    <span class="block w-6 h-0.5 bg-current"></span>
+    <span class="block w-6 h-0.5 bg-current"></span>
+  </button>
+
+  <div
+    id="mobile-menu"
+    class="hidden sm:hidden absolute right-0 top-full mt-2 flex-col gap-3 bg-background border-2 border-squix-text/80 text-squix-text/80 rounded-xl px-5 py-4 shadow-lg z-50"
+  >
+    <a href="/docs" class="font-bold hover:text-squix-accent-dark">docs</a>
+    <a href={demo} target="_blank" rel="noopener" class="font-bold hover:text-squix-accent-dark">demo</a>
+    <a href="mailto:squix@eduardofuncao.com" class="font-bold hover:text-squix-accent-dark">email</a>
+    <a href={github} target="_blank" rel="noopener" class="font-bold hover:text-squix-accent-dark">github</a>
+    <a href={matrix} target="_blank" rel="noopener" class="font-bold hover:text-squix-accent-dark">matrix chat</a>
+  </div>
+</header>
+
+<script>
+  const btn = document.getElementById("menu-btn");
+  const menu = document.getElementById("mobile-menu");
+  btn?.addEventListener("click", () => {
+    const open = menu?.classList.toggle("hidden") === false;
+    menu?.classList.toggle("flex", open);
+    btn.setAttribute("aria-expanded", String(open));
+  });
+</script>
