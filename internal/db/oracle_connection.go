@@ -804,36 +804,51 @@ func (oc *OracleConnection) GetArtifactCounts(ctx context.Context) (ArtifactCoun
 	}
 
 	owner := oc.currentSchema()
-	if owner == "" {
-		return ArtifactCounts{}, fmt.Errorf("failed to determine current schema")
+
+	// Mirror the list queries: filter by owner when known, count across
+	// all owners otherwise (never fail every count over the schema lookup).
+	ownerWhere := func(col string) (string, []any) {
+		if owner == "" {
+			return "", nil
+		}
+		return " WHERE " + col + " = :1", []any{owner}
 	}
 
-	tables, err := countQuery(ctx, oc.db, `SELECT COUNT(*) FROM ALL_TABLES WHERE OWNER = :1`, owner)
+	tablesWhere, tablesArgs := ownerWhere("OWNER")
+	tables, err := countQuery(ctx, oc.db, `SELECT COUNT(*) FROM ALL_TABLES`+tablesWhere, tablesArgs...)
 	if err != nil {
 		return ArtifactCounts{}, fmt.Errorf("failed to count tables: %w", err)
 	}
 
-	views, err := countQuery(ctx, oc.db, `SELECT COUNT(*) FROM ALL_VIEWS WHERE OWNER = :1`, owner)
+	viewsWhere, viewsArgs := ownerWhere("OWNER")
+	views, err := countQuery(ctx, oc.db, `SELECT COUNT(*) FROM ALL_VIEWS`+viewsWhere, viewsArgs...)
 	if err != nil {
 		return ArtifactCounts{}, fmt.Errorf("failed to count views: %w", err)
 	}
 
-	matViews, err := countQuery(ctx, oc.db, `SELECT COUNT(*) FROM ALL_MVIEWS WHERE OWNER = :1`, owner)
+	matViewsWhere, matViewsArgs := ownerWhere("OWNER")
+	matViews, err := countQuery(ctx, oc.db, `SELECT COUNT(*) FROM ALL_MVIEWS`+matViewsWhere, matViewsArgs...)
 	if err != nil {
 		return ArtifactCounts{}, fmt.Errorf("failed to count materialized views: %w", err)
 	}
 
-	sequences, err := countQuery(ctx, oc.db, `SELECT COUNT(*) FROM ALL_SEQUENCES WHERE SEQUENCE_OWNER = :1`, owner)
+	seqWhere, seqArgs := ownerWhere("SEQUENCE_OWNER")
+	sequences, err := countQuery(ctx, oc.db, `SELECT COUNT(*) FROM ALL_SEQUENCES`+seqWhere, seqArgs...)
 	if err != nil {
 		return ArtifactCounts{}, fmt.Errorf("failed to count sequences: %w", err)
 	}
 
-	routines, err := countQuery(ctx, oc.db, `
+	routinesQuery := `
 		SELECT COUNT(*)
 		FROM ALL_OBJECTS
 		WHERE OBJECT_TYPE IN ('PROCEDURE', 'FUNCTION')
-		  AND OWNER = :1
-	`, owner)
+	`
+	var routinesArgs []any
+	if owner != "" {
+		routinesQuery += ` AND OWNER = :1`
+		routinesArgs = append(routinesArgs, owner)
+	}
+	routines, err := countQuery(ctx, oc.db, routinesQuery, routinesArgs...)
 	if err != nil {
 		return ArtifactCounts{}, fmt.Errorf("failed to count routines: %w", err)
 	}
@@ -878,10 +893,14 @@ func (oc *OracleConnection) GetDefinition(kind, name string) (string, error) {
 		return "", fmt.Errorf("object not found: %w", err)
 	}
 
+	// ALL_OBJECTS reports 'MATERIALIZED VIEW' (space) but DBMS_METADATA
+	// expects 'MATERIALIZED_VIEW' (underscore).
+	ddlType := strings.ReplaceAll(objType, " ", "_")
+
 	var def string
 	if err := oc.db.QueryRow(
 		`SELECT DBMS_METADATA.GET_DDL(:1, :2) FROM DUAL`,
-		objType, upperName,
+		ddlType, upperName,
 	).Scan(&def); err != nil {
 		return "", fmt.Errorf("failed to generate DDL: %w", err)
 	}
