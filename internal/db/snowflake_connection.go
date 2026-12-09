@@ -527,20 +527,7 @@ func (s *SnowflakeConnection) GetDefinition(kind, name string) (string, error) {
 
 	switch kind {
 	case "routine":
-		var n string
-		if err := s.db.QueryRow(
-			`SELECT PROCEDURE_NAME FROM INFORMATION_SCHEMA.PROCEDURES WHERE PROCEDURE_NAME = ?`,
-			upperName,
-		).Scan(&n); err == nil {
-			objectType = "PROCEDURE"
-		} else if err := s.db.QueryRow(
-			`SELECT FUNCTION_NAME FROM INFORMATION_SCHEMA.FUNCTIONS WHERE FUNCTION_NAME = ?`,
-			upperName,
-		).Scan(&n); err == nil {
-			objectType = "FUNCTION"
-		} else {
-			return "", fmt.Errorf("routine not found: %s", upperName)
-		}
+		return s.routineDefinition(upperName)
 	case "table", "view", "matview":
 		objectType = "TABLE"
 	default:
@@ -555,6 +542,79 @@ func (s *SnowflakeConnection) GetDefinition(kind, name string) (string, error) {
 		return "", fmt.Errorf("failed to generate DDL: %w", err)
 	}
 	return def, nil
+}
+
+// routineDefinition fetches DDL for every overload of a routine. GET_DDL
+// needs the argument signature to disambiguate overloads, so the qualified
+// name is built from ARGUMENT_DATA_TYPES (e.g. "MY_PROC(NUMBER, VARCHAR)").
+func (s *SnowflakeConnection) routineDefinition(upperName string) (string, error) {
+	kinds := []struct {
+		objectType string
+		query      string
+	}{
+		{"PROCEDURE", `SELECT ARGUMENT_DATA_TYPES FROM INFORMATION_SCHEMA.PROCEDURES WHERE PROCEDURE_NAME = ?`},
+		{"FUNCTION", `SELECT ARGUMENT_DATA_TYPES FROM INFORMATION_SCHEMA.FUNCTIONS WHERE FUNCTION_NAME = ?`},
+	}
+
+	for _, rk := range kinds {
+		rows, err := s.db.Query(rk.query, upperName)
+		if err != nil {
+			return "", fmt.Errorf("failed to query routine signatures: %w", err)
+		}
+
+		var sigs []string
+		for rows.Next() {
+			var sig sql.NullString
+			if err := rows.Scan(&sig); err == nil {
+				sigs = append(sigs, sig.String)
+			}
+		}
+		rows.Close()
+		if len(sigs) == 0 {
+			continue
+		}
+
+		var defs []string
+		for _, sig := range sigs {
+			qualified := fmt.Sprintf("%s(%s)", upperName, sig)
+			var def string
+			if err := s.db.QueryRow(`SELECT GET_DDL(?, ?)`, rk.objectType, qualified).Scan(&def); err != nil {
+				return "", fmt.Errorf("failed to generate DDL: %w", err)
+			}
+			defs = append(defs, def)
+		}
+		return strings.Join(defs, "\n\n"), nil
+	}
+
+	return "", fmt.Errorf("routine not found: %s", upperName)
+}
+
+func (s *SnowflakeConnection) GetSequenceInfo(name string) (*SequenceInfo, error) {
+	if s.db == nil {
+		return nil, fmt.Errorf("database is not open")
+	}
+
+	var info SequenceInfo
+	err := s.db.QueryRow(`
+		SELECT CAST(START_VALUE AS VARCHAR),
+		       CAST(INCREMENT AS VARCHAR),
+		       CAST(MIN_VALUE AS VARCHAR),
+		       CAST(MAX_VALUE AS VARCHAR),
+		       CAST(CACHE_SIZE AS VARCHAR)
+		FROM INFORMATION_SCHEMA.SEQUENCES
+		WHERE SEQUENCE_NAME = ?
+	`, strings.ToUpper(name)).Scan(
+		&info.StartValue,
+		&info.Increment,
+		&info.MinValue,
+		&info.MaxValue,
+		&info.CacheSize,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("no sequence found for %s: %w", name, err)
+	}
+	// INFORMATION_SCHEMA.SEQUENCES carries no current value or cycle flag.
+	return &info, nil
 }
 
 func (s *SnowflakeConnection) GetTables() ([]string, error) {
