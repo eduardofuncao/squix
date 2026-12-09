@@ -553,6 +553,10 @@ func (f *FirebirdConnection) GetArtifactCounts(ctx context.Context) (ArtifactCou
 	}, nil
 }
 
+func (f *FirebirdConnection) GetDefinition(kind, name string) (string, error) {
+	return "", fmt.Errorf("definition not supported on firebird")
+}
+
 func (f *FirebirdConnection) BuildDeleteStatement(tableName, primaryKeyCol, pkValue string) string {
 	return fmt.Sprintf("DELETE FROM %s WHERE %s = '%s'", tableName, primaryKeyCol, pkValue)
 }
