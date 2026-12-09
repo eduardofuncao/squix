@@ -3,6 +3,7 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"strings"
@@ -499,6 +500,57 @@ func (f *FirebirdConnection) GetRoutines() ([]RoutineInfo, error) {
 	}
 
 	return routines, nil
+}
+
+func (f *FirebirdConnection) GetArtifactCounts(ctx context.Context) (ArtifactCounts, error) {
+	if f.db == nil {
+		return ArtifactCounts{}, fmt.Errorf("database not initialized")
+	}
+
+	tables, err := countQuery(ctx, f.db, `
+		SELECT COUNT(*)
+		FROM RDB$RELATIONS
+		WHERE RDB$VIEW_BLR IS NULL
+		  AND RDB$SYSTEM_FLAG = 0
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count tables: %w", err)
+	}
+
+	views, err := countQuery(ctx, f.db, `
+		SELECT COUNT(*)
+		FROM RDB$RELATIONS
+		WHERE RDB$VIEW_BLR IS NOT NULL
+		  AND RDB$SYSTEM_FLAG = 0
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count views: %w", err)
+	}
+
+	sequences, err := countQuery(ctx, f.db, `
+		SELECT COUNT(*)
+		FROM RDB$GENERATORS
+		WHERE RDB$SYSTEM_FLAG = 0
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count sequences: %w", err)
+	}
+
+	routines, err := countQuery(ctx, f.db, `
+		SELECT COUNT(*)
+		FROM RDB$PROCEDURES
+		WHERE RDB$SYSTEM_FLAG = 0
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count routines: %w", err)
+	}
+
+	return ArtifactCounts{
+		Tables:    tables,
+		Views:     views,
+		Sequences: sequences,
+		Routines:  routines,
+	}, nil
 }
 
 func (f *FirebirdConnection) BuildDeleteStatement(tableName, primaryKeyCol, pkValue string) string {

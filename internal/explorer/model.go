@@ -1,6 +1,8 @@
 package explorer
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -9,12 +11,48 @@ import (
 	"github.com/eduardofuncao/squix/internal/db"
 )
 
+// Artifact type names, shared with cmd/squix flag parsing.
+const (
+	ArtifactTables    = "tables"
+	ArtifactViews     = "views"
+	ArtifactMatViews  = "matviews"
+	ArtifactSequences = "sequences"
+	ArtifactRoutines  = "routines"
+)
+
+// sectionDefs is the fixed display order of explorer sections.
+var sectionDefs = []struct {
+	artifact string
+	title    string
+	kind     string
+}{
+	{ArtifactTables, "Tables", "table"},
+	{ArtifactViews, "Views", "view"},
+	{ArtifactMatViews, "Materialized Views", "matview"},
+	{ArtifactSequences, "Sequences", "sequence"},
+	{ArtifactRoutines, "Routines", "routine"},
+}
+
+type sectionState int
+
+const (
+	sectionUnloaded sectionState = iota
+	sectionLoading
+	sectionReady
+	sectionError
+)
+
 type section struct {
-	title  string
-	items  []string
-	kinds  map[string]string
+	title    string
+	artifact string
+	kind     string
+
+	items  []string          // names, nil until loaded
+	kinds  map[string]string // routine name -> kind
 	folded bool
-	kind   string
+	state  sectionState
+	err    error
+	total  int // -1 when unknown
 }
 
 type rowKind int
@@ -22,6 +60,8 @@ type rowKind int
 const (
 	rowHeader rowKind = iota
 	rowItem
+	rowLoading
+	rowNotice
 )
 
 type row struct {
@@ -39,19 +79,6 @@ const (
 	ActionIndexes
 )
 
-type Artifacts struct {
-	Tables    []string
-	Views     []string
-	MatViews  []string
-	Sequences []string
-	Routines  []Routine
-}
-
-type Routine struct {
-	Name string
-	Kind string
-}
-
 type Model struct {
 	width  int
 	height int
@@ -63,9 +90,15 @@ type Model struct {
 	offsetY     int
 	visibleRows int
 
-	searchMode   bool
-	searchQuery  string
-	searchCursor int
+	countsFetched bool
+	countsHandle  *countsHandle
+
+	searchMode    bool
+	searchQuery   string
+	searchCursor  int
+	searchSeq     int
+	searchPending bool
+	searchSection int
 
 	searchMatches []int
 	matchIdx      int
@@ -92,7 +125,7 @@ type Model struct {
 
 func New(
 	conn db.DatabaseConnection,
-	artifacts Artifacts,
+	artifacts []string,
 	visibility config.UIVisibility,
 	keyMap *config.KeyMap,
 ) Model {
@@ -101,17 +134,26 @@ func New(
 	}
 
 	m := Model{
-		sections: []section{
-			{title: "Tables", items: dedupeSorted(artifacts.Tables), kind: "table"},
-			{title: "Views", items: dedupeSorted(artifacts.Views), kind: "view"},
-			{title: "Materialized Views", items: dedupeSorted(artifacts.MatViews), kind: "matview"},
-			{title: "Sequences", items: dedupeSorted(artifacts.Sequences), kind: "sequence"},
-			{title: "Routines", items: routineNames(artifacts.Routines), kinds: routineKinds(artifacts.Routines), kind: "routine"},
-		},
-		visibleRows:  10,
-		conn:         conn,
-		uiVisibility: visibility,
-		keyMap:       keyMap,
+		visibleRows:   10,
+		searchSection: -1,
+		countsHandle:  newCountsHandle(),
+		conn:          conn,
+		uiVisibility:  visibility,
+		keyMap:        keyMap,
+	}
+
+	for _, def := range sectionDefs {
+		if !slices.Contains(artifacts, def.artifact) {
+			continue
+		}
+		m.sections = append(m.sections, section{
+			title:    def.title,
+			artifact: def.artifact,
+			kind:     def.kind,
+			folded:   true,
+			state:    sectionUnloaded,
+			total:    -1,
+		})
 	}
 
 	m.rebuildRows()
@@ -119,7 +161,8 @@ func New(
 	return m
 }
 
-// Reopen clears the transient fields so that the same model can be run again
+// Reopen clears the transient fields so that the same model can be run again.
+// Loaded sections and fold state are preserved.
 func (m Model) Reopen() Model {
 	m.pendingAction = ActionNone
 	m.selectedTable = ""
@@ -134,7 +177,10 @@ func (m *Model) SetStatusMessage(msg string) {
 }
 
 func (m Model) Init() tea.Cmd {
-	return tea.ClearScreen
+	if m.conn == nil || m.countsFetched {
+		return tea.ClearScreen
+	}
+	return tea.Batch(tea.ClearScreen, countsCmd(m.conn, m.countsHandle))
 }
 
 func (m Model) PendingAction() PendingAction {
@@ -187,6 +233,25 @@ func (m Model) cursorOnHeader() bool {
 		m.rows[m.cursor].kind == rowHeader
 }
 
+func (m Model) cursorOnLoading() bool {
+	return m.cursor >= 0 && m.cursor < len(m.rows) &&
+		m.rows[m.cursor].kind == rowLoading
+}
+
+func (m Model) cursorOnNotice() bool {
+	return m.cursor >= 0 && m.cursor < len(m.rows) &&
+		m.rows[m.cursor].kind == rowNotice
+}
+
+func (m Model) sectionIdxByArtifact(artifact string) int {
+	for i, sec := range m.sections {
+		if sec.artifact == artifact {
+			return i
+		}
+	}
+	return -1
+}
+
 func queryableKind(kind string) bool {
 	return kind == "table" || kind == "view" || kind == "matview"
 }
@@ -197,22 +262,6 @@ func indexableKind(kind string) bool {
 
 func relatableKind(kind string) bool {
 	return kind == "table"
-}
-
-func routineNames(routines []Routine) []string {
-	names := make([]string, 0, len(routines))
-	for _, r := range routines {
-		names = append(names, r.Name)
-	}
-	return names
-}
-
-func routineKinds(routines []Routine) map[string]string {
-	kinds := make(map[string]string, len(routines))
-	for _, r := range routines {
-		kinds[r.Name] = r.Kind
-	}
-	return kinds
 }
 
 func dedupeSorted(items []string) []string {
@@ -229,15 +278,38 @@ func dedupeSorted(items []string) []string {
 	return out
 }
 
+// sectionCountLabel renders the parenthesised counter next to a section title.
+func sectionCountLabel(sec section) string {
+	switch sec.state {
+	case sectionReady:
+		return fmt.Sprintf("(%d)", len(sec.items))
+	case sectionLoading:
+		if sec.total >= 0 {
+			return fmt.Sprintf("(…/%d)", sec.total)
+		}
+		return "(…)"
+	case sectionError:
+		return "(⚠)"
+	}
+	if sec.total >= 0 {
+		return fmt.Sprintf("(%d)", sec.total)
+	}
+	return "(…)"
+}
+
 func (m *Model) rebuildRows() {
 	var rows []row
 	for si, sec := range m.sections {
-		if len(sec.items) == 0 {
+		rows = append(rows, row{kind: rowHeader, section: si})
+		if sec.folded {
 			continue
 		}
-
-		rows = append(rows, row{kind: rowHeader, section: si})
-		if !sec.folded {
+		switch sec.state {
+		case sectionLoading:
+			rows = append(rows, row{kind: rowLoading, section: si})
+		case sectionError:
+			rows = append(rows, row{kind: rowNotice, section: si})
+		case sectionReady:
 			for ii := range sec.items {
 				rows = append(rows, row{kind: rowItem, section: si, item: ii})
 			}
@@ -245,5 +317,7 @@ func (m *Model) rebuildRows() {
 	}
 
 	m.rows = rows
+	m.searchMatches = nil
+	m.matchIdx = 0
 	m.clampCursor()
 }

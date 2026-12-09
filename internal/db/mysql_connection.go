@@ -3,6 +3,7 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"strings"
@@ -372,6 +373,42 @@ func (m *MySQLConnection) GetRoutines() ([]RoutineInfo, error) {
 	}
 
 	return routines, nil
+}
+
+func (m *MySQLConnection) GetArtifactCounts(ctx context.Context) (ArtifactCounts, error) {
+	if m.db == nil {
+		return ArtifactCounts{}, fmt.Errorf("database not open")
+	}
+
+	tables, err := countQuery(ctx, m.db, `
+		SELECT COUNT(*)
+		FROM information_schema.TABLES
+		WHERE TABLE_SCHEMA = DATABASE()
+		  AND TABLE_TYPE = 'BASE TABLE'
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count tables: %w", err)
+	}
+
+	views, err := countQuery(ctx, m.db, `
+		SELECT COUNT(*)
+		FROM information_schema.VIEWS
+		WHERE TABLE_SCHEMA = DATABASE()
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count views: %w", err)
+	}
+
+	routines, err := countQuery(ctx, m.db, `
+		SELECT COUNT(*)
+		FROM information_schema.ROUTINES
+		WHERE ROUTINE_SCHEMA = DATABASE()
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count routines: %w", err)
+	}
+
+	return ArtifactCounts{Tables: tables, Views: views, Routines: routines}, nil
 }
 
 func (m *MySQLConnection) GetDefinition(kind, name string) (string, error) {

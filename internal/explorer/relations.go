@@ -29,6 +29,7 @@ type spinnerTickMsg struct{}
 func (m Model) openRelations() (tea.Model, tea.Cmd) {
 	name, ok := m.selectedItemName()
 	if !ok {
+		m.statusMessage = styles.Faint.Render("Not available for this item")
 		return m, nil
 	}
 	kind, ok := m.currentSectionKind()
@@ -42,6 +43,7 @@ func (m Model) openRelations() (tea.Model, tea.Cmd) {
 func (m Model) openDefinition() (tea.Model, tea.Cmd) {
 	name, ok := m.selectedItemName()
 	if !ok {
+		m.statusMessage = styles.Faint.Render("Not available for this item")
 		return m, nil
 	}
 	kind, ok := m.currentSectionKind()

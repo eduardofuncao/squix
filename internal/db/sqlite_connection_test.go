@@ -1,6 +1,7 @@
 package db
 
 import (
+	"context"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -149,5 +150,31 @@ func TestGetDefinition(t *testing.T) {
 
 	if _, err := conn.GetDefinition("routine", "x"); err == nil {
 		t.Errorf("routine definition should error on sqlite")
+	}
+}
+
+func TestGetArtifactCounts(t *testing.T) {
+	conn := newSQLiteTestConn(t)
+
+	counts, err := conn.GetArtifactCounts(context.Background())
+	if err != nil {
+		t.Fatalf("GetArtifactCounts: %v", err)
+	}
+	if counts.Tables != 1 {
+		t.Errorf("Tables = %d, want 1", counts.Tables)
+	}
+	if counts.Views != 1 {
+		t.Errorf("Views = %d, want 1", counts.Views)
+	}
+	if counts.MatViews != 0 || counts.Sequences != 0 || counts.Routines != 0 {
+		t.Errorf("sqlite should have no matviews/sequences/routines: %+v", counts)
+	}
+
+	tables, err := conn.GetTables()
+	if err != nil {
+		t.Fatalf("GetTables: %v", err)
+	}
+	if counts.Tables != len(tables) {
+		t.Errorf("count %d != list length %d", counts.Tables, len(tables))
 	}
 }

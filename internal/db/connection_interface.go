@@ -1,6 +1,9 @@
 package db
 
-import "database/sql"
+import (
+	"context"
+	"database/sql"
+)
 
 type DatabaseConnection interface {
 	Open() error
@@ -22,6 +25,7 @@ type DatabaseConnection interface {
 	GetSequences() ([]string, error)
 	GetSequenceInfo(name string) (*SequenceInfo, error)
 	GetRoutines() ([]RoutineInfo, error)
+	GetArtifactCounts(ctx context.Context) (ArtifactCounts, error)
 	GetDefinition(kind, name string) (string, error)
 	BuildUpdateStatement(
 		tableName, columnName, currentValue, pkColumn, pkValue string,

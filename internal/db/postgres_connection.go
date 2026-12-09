@@ -3,6 +3,7 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"strings"
@@ -658,6 +659,70 @@ func (p *PostgresConnection) GetRoutines() ([]RoutineInfo, error) {
 	}
 
 	return routines, nil
+}
+
+func (p *PostgresConnection) GetArtifactCounts(ctx context.Context) (ArtifactCounts, error) {
+	if p.db == nil {
+		return ArtifactCounts{}, fmt.Errorf("database is not open")
+	}
+
+	schema := p.currentSchema()
+
+	tables, err := countQuery(ctx, p.db, `
+		SELECT COUNT(*)
+		FROM information_schema.tables
+		WHERE table_schema = $1
+		  AND table_type = 'BASE TABLE'
+	`, schema)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count tables: %w", err)
+	}
+
+	views, err := countQuery(ctx, p.db, `
+		SELECT COUNT(*)
+		FROM information_schema.views
+		WHERE table_schema = $1
+	`, schema)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count views: %w", err)
+	}
+
+	matViews, err := countQuery(ctx, p.db, `
+		SELECT COUNT(*)
+		FROM pg_matviews
+		WHERE schemaname = $1
+	`, schema)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count materialized views: %w", err)
+	}
+
+	sequences, err := countQuery(ctx, p.db, `
+		SELECT COUNT(*)
+		FROM information_schema.sequences
+		WHERE sequence_schema = $1
+	`, schema)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count sequences: %w", err)
+	}
+
+	routines, err := countQuery(ctx, p.db, `
+		SELECT COUNT(*)
+		FROM pg_proc p
+		JOIN pg_namespace n ON n.oid = p.pronamespace
+		WHERE n.nspname = $1
+		  AND p.prokind IN ('p', 'f')
+	`, schema)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count routines: %w", err)
+	}
+
+	return ArtifactCounts{
+		Tables:    tables,
+		Views:     views,
+		MatViews:  matViews,
+		Sequences: sequences,
+		Routines:  routines,
+	}, nil
 }
 
 func (p *PostgresConnection) GetDefinition(kind, name string) (string, error) {

@@ -44,7 +44,7 @@
 - **In-Place Editing** - Update cells, delete rows and edit your SQL directly from the results table
 - **Export your data** - Export your data as CSV, JSON, SQL, Markdown or HTML tables
 - **Connection Switching** - Manage multiple databases and switch whenever you want
-- **Database Exploration** - Interactive schema explorer with search and foldable sections for tables, views, materialized views, sequences and routines, per-table columns/indexes and DDL, plus foreign-key relationship trees
+- **Database Exploration** - Interactive schema explorer with lazy-loading, searchable, foldable sections for tables, views, materialized views, sequences and routines, per-table columns/indexes and DDL, plus foreign-key relationship trees
 - **Interactive Shell** - REPL with history, multi-line, and meta-commands
 
 See [Features](docs/features.md) for details and examples

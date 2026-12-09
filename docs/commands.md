@@ -30,8 +30,8 @@
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `explore` | Open interactive schema explorer (tables + views) | `squix explore` |
-| `explore --oneline [--tables] [--views]` | Print table/view names one per line | `squix explore --oneline` |
+| `explore` | Open interactive schema explorer (lazy sections, all artifact kinds) | `squix explore` |
+| `explore --oneline [--tables] [--views] [--matviews] [--sequences] [--routines]` | Print artifact names one per line | `squix explore --oneline` |
 | `explore <table> [-l N]` | Query a table with optional row limit | `squix explore employees --limit 100` |
 | `explore <file.csv>` | View a local CSV file in the results view (read-only) | `squix explore sales.csv` |
 | `explain <table> [-d N] [-v]` | Visualize foreign key relationships | `squix explain employees --depth 2` |

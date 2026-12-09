@@ -95,7 +95,11 @@ func getCompletions(args []string, cfg *config.Config) []string {
 		result = append(result, getCurrentConnectionQueries(cfg)...)
 		return result
 	case "explore":
-		return []string{"--oneline", "--tables", "--views"}
+		return []string{
+			"--oneline", "-o",
+			"--tables", "--views", "--matviews", "--sequences", "--routines",
+			"--limit", "-l",
+		}
 	case "edit", "delete", "rm", "remove":
 		return getCurrentConnectionQueries(cfg)
 	case "--connection", "-c":

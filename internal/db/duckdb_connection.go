@@ -3,6 +3,7 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"strings"
@@ -469,6 +470,57 @@ func (d *DuckDBConnection) GetRoutines() ([]RoutineInfo, error) {
 	}
 
 	return routines, nil
+}
+
+func (d *DuckDBConnection) GetArtifactCounts(ctx context.Context) (ArtifactCounts, error) {
+	if d.db == nil {
+		return ArtifactCounts{}, fmt.Errorf("database not open")
+	}
+
+	tables, err := countQuery(ctx, d.db, `
+		SELECT COUNT(*)
+		FROM information_schema.tables
+		WHERE table_type = 'BASE TABLE'
+		  AND table_schema NOT IN ('information_schema', 'pg_catalog')
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count tables: %w", err)
+	}
+
+	views, err := countQuery(ctx, d.db, `
+		SELECT COUNT(*)
+		FROM information_schema.views
+		WHERE table_schema NOT IN ('information_schema', 'pg_catalog')
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count views: %w", err)
+	}
+
+	sequences, err := countQuery(ctx, d.db, `
+		SELECT COUNT(*)
+		FROM duckdb_sequences()
+		WHERE schema_name NOT IN ('information_schema', 'pg_catalog')
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count sequences: %w", err)
+	}
+
+	routines, err := countQuery(ctx, d.db, `
+		SELECT COUNT(*)
+		FROM duckdb_functions()
+		WHERE function_type IN ('macro', 'table_macro')
+		  AND schema_name NOT IN ('pg_catalog', 'information_schema')
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count routines: %w", err)
+	}
+
+	return ArtifactCounts{
+		Tables:    tables,
+		Views:     views,
+		Sequences: sequences,
+		Routines:  routines,
+	}, nil
 }
 
 func (d *DuckDBConnection) GetDefinition(kind, name string) (string, error) {

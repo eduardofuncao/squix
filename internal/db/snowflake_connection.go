@@ -3,6 +3,7 @@
 package db
 
 import (
+	"context"
 	"crypto/rsa"
 	"database/sql"
 	"encoding/pem"
@@ -463,6 +464,57 @@ func (s *SnowflakeConnection) GetRoutines() ([]RoutineInfo, error) {
 	}
 
 	return routines, nil
+}
+
+func (s *SnowflakeConnection) GetArtifactCounts(ctx context.Context) (ArtifactCounts, error) {
+	if s.db == nil {
+		return ArtifactCounts{}, fmt.Errorf("database is not open")
+	}
+
+	tables, err := countQuery(ctx, s.db, `
+		SELECT COUNT(*)
+		FROM INFORMATION_SCHEMA.TABLES
+		WHERE TABLE_TYPE = 'BASE TABLE'
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count tables: %w", err)
+	}
+
+	views, err := countQuery(ctx, s.db, `SELECT COUNT(*) FROM INFORMATION_SCHEMA.VIEWS`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count views: %w", err)
+	}
+
+	matViews, err := countQuery(ctx, s.db, `
+		SELECT COUNT(*)
+		FROM INFORMATION_SCHEMA.TABLES
+		WHERE TABLE_TYPE = 'MATERIALIZED VIEW'
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count materialized views: %w", err)
+	}
+
+	sequences, err := countQuery(ctx, s.db, `SELECT COUNT(*) FROM INFORMATION_SCHEMA.SEQUENCES`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count sequences: %w", err)
+	}
+
+	routines, err := countQuery(ctx, s.db, `
+		SELECT
+			(SELECT COUNT(*) FROM INFORMATION_SCHEMA.PROCEDURES)
+			+ (SELECT COUNT(*) FROM INFORMATION_SCHEMA.FUNCTIONS)
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count routines: %w", err)
+	}
+
+	return ArtifactCounts{
+		Tables:    tables,
+		Views:     views,
+		MatViews:  matViews,
+		Sequences: sequences,
+		Routines:  routines,
+	}, nil
 }
 
 func (s *SnowflakeConnection) GetDefinition(kind, name string) (string, error) {

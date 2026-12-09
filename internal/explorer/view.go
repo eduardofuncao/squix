@@ -78,16 +78,36 @@ func (m Model) renderRow(idx int) string {
 		if sec.folded {
 			marker = "▸"
 		}
-		label := fmt.Sprintf("%s %s %s", marker, sec.title, styles.Faint.Render(fmt.Sprintf("(%d)", len(sec.items))))
+		label := fmt.Sprintf("%s %s %s", marker, sec.title, styles.Faint.Render(sectionCountLabel(sec)))
 		if selected {
 			return styles.TableSelected.Render(label)
 		}
 		return styles.TableHeader.Render(label)
 	}
 
-	item := m.sections[r.section].items[r.item]
+	sec := m.sections[r.section]
+	if r.kind == rowLoading {
+		label := "  loading…"
+		if selected {
+			return styles.TableSelected.Render(label)
+		}
+		return styles.Faint.Render(label)
+	}
+	if r.kind == rowNotice {
+		msg := "load failed"
+		if sec.err != nil {
+			msg = sec.err.Error()
+		}
+		label := fmt.Sprintf("  ⚠ %s — enter to retry", msg)
+		if selected {
+			return styles.TableSelected.Render(label)
+		}
+		return styles.Error.Render(label)
+	}
+
+	item := sec.items[r.item]
 	prefix := "  "
-	if sec := m.sections[r.section]; sec.kind == "routine" {
+	if sec.kind == "routine" {
 		if k := sec.kinds[item]; k != "" {
 			item += " " + styles.Faint.Render("("+k+")")
 		}
@@ -279,7 +299,7 @@ func (m Model) renderHelpOverlay() string {
 			{km.DisplayKeys(config.ActionPageDown), "Page down"},
 		}},
 		{"Actions", []keyBind{
-			{km.DisplayKeys(config.ActionExplorerSelect), "Open item (SELECT *, definition, sequence info)"},
+			{km.DisplayKeys(config.ActionExplorerSelect), "Open item / retry failed section"},
 			{km.DisplayKeys(config.ActionExplorerColumns), "Show columns metadata"},
 			{km.DisplayKeys(config.ActionExplorerIndexes), "Show indexes"},
 			{km.DisplayKeys(config.ActionExplorerDefinition), "Open definition in $EDITOR"},
@@ -287,7 +307,7 @@ func (m Model) renderHelpOverlay() string {
 			{km.DisplayKeys(config.ActionExplorerToggleFold), "Fold/unfold section"},
 		}},
 		{"Search", []keyBind{
-			{km.DisplayKeys(config.ActionSearch), "Search items"},
+			{km.DisplayKeys(config.ActionSearch), "Search in current section"},
 			{km.DisplayKeys(config.ActionNextMatch) + " / " + km.DisplayKeys(config.ActionPrevMatch), "Next/previous match"},
 		}},
 		{"Other", []keyBind{

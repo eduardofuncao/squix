@@ -3,6 +3,7 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"net/url"
@@ -243,6 +244,44 @@ func (c *ClickHouseConnection) GetSequences() ([]string, error) {
 
 func (c *ClickHouseConnection) GetRoutines() ([]RoutineInfo, error) {
 	return nil, nil
+}
+
+func (c *ClickHouseConnection) GetArtifactCounts(ctx context.Context) (ArtifactCounts, error) {
+	if c.db == nil {
+		return ArtifactCounts{}, fmt.Errorf("database not open")
+	}
+
+	tables, err := countQuery(ctx, c.db, `
+		SELECT COUNT(*)
+		FROM system.tables
+		WHERE database = currentDatabase()
+		  AND engine NOT IN ('View', 'MaterializedView')
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count tables: %w", err)
+	}
+
+	views, err := countQuery(ctx, c.db, `
+		SELECT COUNT(*)
+		FROM system.tables
+		WHERE database = currentDatabase()
+		  AND engine = 'View'
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count views: %w", err)
+	}
+
+	matViews, err := countQuery(ctx, c.db, `
+		SELECT COUNT(*)
+		FROM system.tables
+		WHERE database = currentDatabase()
+		  AND engine = 'MaterializedView'
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count materialized views: %w", err)
+	}
+
+	return ArtifactCounts{Tables: tables, Views: views, MatViews: matViews}, nil
 }
 
 func (c *ClickHouseConnection) GetDefinition(kind, name string) (string, error) {

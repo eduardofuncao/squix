@@ -64,20 +64,21 @@ Press `H` to open a categorized keyboard shortcuts reference. The overlay is con
 
 ## Schema Explorer
 
-`squix explore` opens an interactive schema explorer with foldable sections for Tables, Views, Materialized Views, Sequences and Routines (empty sections are hidden).
+`squix explore` opens an interactive schema explorer with foldable sections for Tables, Views, Materialized Views, Sequences and Routines. Sections show object counts (`…` while counting) and start folded; unfolding loads that section fully.
 
 | Key | Action |
 |-----|--------|
 | `j`, `↓`, `k`, `↑` | Move selection |
 | `g` / `G` | Jump to top / bottom |
 | `Ctrl+u`, `Ctrl+d` | Page up / down |
-| `enter` | Run `SELECT *` on selected table/view/matview |
+| `enter` | Open selected item, unfold header, or retry a failed section |
+| `enter` on item | Run `SELECT *` on selected table/view/matview |
 | `c` | Show columns metadata in the results view |
 | `i` | Show indexes in the results view |
 | `d` | Open CREATE statement / routine source in `$EDITOR` |
 | `r` | Show relationships tree (scrollable panel) |
 | `Tab` | Fold/unfold current section |
-| `/` | Search items |
+| `/` | Search in current section (loads it first if needed) |
 | `n` / `N` | Next/previous match |
 | `H` | Show keyboard shortcuts overlay |
 | `?` | Toggle keybindings help in footer |

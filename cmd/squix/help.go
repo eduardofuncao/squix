@@ -502,9 +502,15 @@ func (a *App) PrintCommandHelp() {
 			"  Without arguments, opens an interactive schema explorer listing tables,",
 		)
 		fmt.Println(
-			"  views, materialized views, sequences and routines in foldable sections",
+			"  views, materialized views, sequences and routines in foldable sections.",
 		)
-		fmt.Println("  (empty sections are hidden).")
+		fmt.Println(
+			"  Sections start folded with object counts (… while counting) and",
+		)
+		fmt.Println(
+			"  load fully on unfold; 'enter' on a header unfolds it. Search",
+		)
+		fmt.Println("  (`/`) is scoped to the section the cursor is in.")
 		fmt.Println()
 		fmt.Println(
 			"  --oneline, -o  " + styles.Faint.Render(

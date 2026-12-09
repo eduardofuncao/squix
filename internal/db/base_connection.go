@@ -1,6 +1,7 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -91,6 +92,10 @@ func (b *BaseConnection) GetRoutines() ([]RoutineInfo, error) {
 	return nil, errors.New("GetRoutines() not implemented for base connection")
 }
 
+func (b *BaseConnection) GetArtifactCounts(ctx context.Context) (ArtifactCounts, error) {
+	return ArtifactCounts{}, errors.New("GetArtifactCounts() not implemented for base connection")
+}
+
 func (b *BaseConnection) GetDefinition(kind, name string) (string, error) {
 	return "", errors.New("GetDefinition() not implemented for base connection")
 }
@@ -172,4 +177,13 @@ func (b *BaseConnection) SetSchema(
 	schema string,
 ) {
 	b.Schema = schema
+}
+
+// countQuery runs a single-value COUNT query and returns the number.
+func countQuery(ctx context.Context, db *sql.DB, query string, args ...any) (int, error) {
+	var n int
+	if err := db.QueryRowContext(ctx, query, args...).Scan(&n); err != nil {
+		return 0, err
+	}
+	return n, nil
 }

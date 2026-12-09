@@ -3,6 +3,7 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"strings"
@@ -460,6 +461,29 @@ func (s *SQLiteConnection) GetSequences() ([]string, error) {
 
 func (s *SQLiteConnection) GetRoutines() ([]RoutineInfo, error) {
 	return nil, nil
+}
+
+func (s *SQLiteConnection) GetArtifactCounts(ctx context.Context) (ArtifactCounts, error) {
+	if s.db == nil {
+		return ArtifactCounts{}, fmt.Errorf("database not open")
+	}
+
+	tables, err := countQuery(ctx, s.db, `
+		SELECT COUNT(*)
+		FROM sqlite_master
+		WHERE type = 'table'
+		  AND name NOT LIKE 'sqlite_%'
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count tables: %w", err)
+	}
+
+	views, err := countQuery(ctx, s.db, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'view'`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count views: %w", err)
+	}
+
+	return ArtifactCounts{Tables: tables, Views: views}, nil
 }
 
 func (s *SQLiteConnection) GetDefinition(kind, name string) (string, error) {

@@ -3,6 +3,7 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"strings"
@@ -504,6 +505,58 @@ func (s *SQLServerConnection) GetRoutines() ([]RoutineInfo, error) {
 	}
 
 	return routines, nil
+}
+
+func (s *SQLServerConnection) GetArtifactCounts(ctx context.Context) (ArtifactCounts, error) {
+	if s.db == nil {
+		return ArtifactCounts{}, fmt.Errorf("database is not open")
+	}
+
+	tables, err := countQuery(ctx, s.db, `
+		SELECT COUNT(*)
+		FROM sys.tables t
+		INNER JOIN sys.schemas sc ON t.schema_id = sc.schema_id
+		WHERE sc.name = SCHEMA_NAME()
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count tables: %w", err)
+	}
+
+	views, err := countQuery(ctx, s.db, `
+		SELECT COUNT(*)
+		FROM sys.views v
+		INNER JOIN sys.schemas sc ON v.schema_id = sc.schema_id
+		WHERE sc.name = SCHEMA_NAME()
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count views: %w", err)
+	}
+
+	sequences, err := countQuery(ctx, s.db, `
+		SELECT COUNT(*)
+		FROM INFORMATION_SCHEMA.SEQUENCES
+		WHERE SEQUENCE_SCHEMA = SCHEMA_NAME()
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count sequences: %w", err)
+	}
+
+	routines, err := countQuery(ctx, s.db, `
+		SELECT
+			(SELECT COUNT(*) FROM sys.procedures WHERE schema_id = SCHEMA_ID())
+			+ (SELECT COUNT(*) FROM sys.objects
+			   WHERE type IN ('FN', 'IF', 'TF') AND schema_id = SCHEMA_ID())
+	`)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count routines: %w", err)
+	}
+
+	return ArtifactCounts{
+		Tables:    tables,
+		Views:     views,
+		Sequences: sequences,
+		Routines:  routines,
+	}, nil
 }
 
 func (s *SQLServerConnection) GetDefinition(kind, name string) (string, error) {

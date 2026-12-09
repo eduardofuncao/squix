@@ -12,17 +12,16 @@ import (
 	"github.com/eduardofuncao/squix/internal/db"
 	"github.com/eduardofuncao/squix/internal/explorer"
 	"github.com/eduardofuncao/squix/internal/run"
-	"github.com/eduardofuncao/squix/internal/spinner"
 	"github.com/eduardofuncao/squix/internal/styles"
 	"github.com/eduardofuncao/squix/internal/table"
 )
 
 const (
-	artifactTables    = "tables"
-	artifactViews     = "views"
-	artifactMatViews  = "matviews"
-	artifactSequences = "sequences"
-	artifactRoutines  = "routines"
+	artifactTables    = explorer.ArtifactTables
+	artifactViews     = explorer.ArtifactViews
+	artifactMatViews  = explorer.ArtifactMatViews
+	artifactSequences = explorer.ArtifactSequences
+	artifactRoutines  = explorer.ArtifactRoutines
 )
 
 var allArtifacts = []string{
@@ -124,62 +123,9 @@ func (a *App) handleExplore() {
 }
 
 func (a *App) runExplorerLoop(conn db.DatabaseConnection, artifactTypes []string) {
-	done := make(chan struct{})
-	go spinner.CircleWaitWithTimer(done)
-
-	want := func(t string) bool { return slices.Contains(artifactTypes, t) }
-
-	artifacts := explorer.Artifacts{}
-
-	if want(artifactTables) {
-		tables, err := conn.GetTables()
-		if err != nil {
-			printError("Could not list tables: %v", err)
-		}
-		artifacts.Tables = tables
-	}
-	if want(artifactViews) {
-		views, err := conn.GetViews()
-		if err != nil {
-			printError("Could not list views: %v", err)
-		}
-		artifacts.Views = views
-	}
-	if want(artifactMatViews) {
-		matViews, err := conn.GetMaterializedViews()
-		if err != nil {
-			printWarning("Could not list materialized views: %v", err)
-		} else {
-			artifacts.MatViews = matViews
-		}
-	}
-	if want(artifactSequences) {
-		sequences, err := conn.GetSequences()
-		if err != nil {
-			printWarning("Could not list sequences: %v", err)
-		} else {
-			artifacts.Sequences = sequences
-		}
-	}
-	if want(artifactRoutines) {
-		routines, err := conn.GetRoutines()
-		if err != nil {
-			printWarning("Could not list routines: %v", err)
-		} else {
-			for _, r := range routines {
-				artifacts.Routines = append(artifacts.Routines, explorer.Routine{
-					Name: r.Name,
-					Kind: r.Kind,
-				})
-			}
-		}
-	}
-
-	spinner.Stop(done)
-
 	model := explorer.New(
 		conn,
-		artifacts,
+		artifactTypes,
 		a.config.UIVisibility,
 		a.config.KeyMap,
 	)

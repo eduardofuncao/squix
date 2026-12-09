@@ -3,6 +3,7 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"strings"
@@ -795,6 +796,55 @@ func (oc *OracleConnection) GetRoutines() ([]RoutineInfo, error) {
 	}
 
 	return routines, nil
+}
+
+func (oc *OracleConnection) GetArtifactCounts(ctx context.Context) (ArtifactCounts, error) {
+	if oc.db == nil {
+		return ArtifactCounts{}, fmt.Errorf("database is not open")
+	}
+
+	owner := oc.currentSchema()
+	if owner == "" {
+		return ArtifactCounts{}, fmt.Errorf("failed to determine current schema")
+	}
+
+	tables, err := countQuery(ctx, oc.db, `SELECT COUNT(*) FROM ALL_TABLES WHERE OWNER = :1`, owner)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count tables: %w", err)
+	}
+
+	views, err := countQuery(ctx, oc.db, `SELECT COUNT(*) FROM ALL_VIEWS WHERE OWNER = :1`, owner)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count views: %w", err)
+	}
+
+	matViews, err := countQuery(ctx, oc.db, `SELECT COUNT(*) FROM ALL_MVIEWS WHERE OWNER = :1`, owner)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count materialized views: %w", err)
+	}
+
+	sequences, err := countQuery(ctx, oc.db, `SELECT COUNT(*) FROM ALL_SEQUENCES WHERE SEQUENCE_OWNER = :1`, owner)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count sequences: %w", err)
+	}
+
+	routines, err := countQuery(ctx, oc.db, `
+		SELECT COUNT(*)
+		FROM ALL_OBJECTS
+		WHERE OBJECT_TYPE IN ('PROCEDURE', 'FUNCTION')
+		  AND OWNER = :1
+	`, owner)
+	if err != nil {
+		return ArtifactCounts{}, fmt.Errorf("failed to count routines: %w", err)
+	}
+
+	return ArtifactCounts{
+		Tables:    tables,
+		Views:     views,
+		MatViews:  matViews,
+		Sequences: sequences,
+		Routines:  routines,
+	}, nil
 }
 
 func (oc *OracleConnection) GetDefinition(kind, name string) (string, error) {

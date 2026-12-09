@@ -53,6 +53,16 @@ type SequenceInfo struct {
 	OwnerColumn string
 }
 
+// ArtifactCounts is a cheap, schema-wide count of named objects used by the
+// explorer to render section sizes before any section is loaded.
+type ArtifactCounts struct {
+	Tables    int
+	Views     int
+	MatViews  int
+	Sequences int
+	Routines  int
+}
+
 func ExtractTableNameFromSQL(sqlQuery string) string {
 	normalized := strings.Join(strings.Fields(strings.ToLower(sqlQuery)), " ")
 

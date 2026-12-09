@@ -12,6 +12,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.handleKeyPress(msg)
 	case panelMsg:
 		return m.handlePanelMsg(msg)
+	case countsMsg:
+		return m.handleCounts(msg), nil
+	case artifactLoadedMsg:
+		return m.handleArtifactLoaded(msg)
 	case spinnerTickMsg:
 		return m.handleSpinnerTick(), m.spinCmd()
 	case tea.WindowSizeMsg:
@@ -43,7 +47,7 @@ func (m Model) handleKeyPress(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.handleSearchInput(msg)
 	}
 
-	if key == "esc" && len(m.searchMatches) > 0 {
+	if key == "esc" && (m.searchPending || len(m.searchMatches) > 0) {
 		return m.clearSearch(), nil
 	}
 
@@ -77,7 +81,13 @@ func (m Model) handleKeyPress(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 
 	case config.ActionExplorerSelect:
 		if m.cursorOnHeader() {
-			return m.toggleFold(), nil
+			return m.toggleFold()
+		}
+		if m.cursorOnLoading() {
+			return m, nil
+		}
+		if m.cursorOnNotice() {
+			return m.retrySection()
 		}
 		return m.defaultSelectAction()
 	case config.ActionExplorerColumns:
@@ -89,7 +99,7 @@ func (m Model) handleKeyPress(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case config.ActionExplorerDefinition:
 		return m.openDefinition()
 	case config.ActionExplorerToggleFold:
-		return m.toggleFold(), nil
+		return m.toggleFold()
 
 	case config.ActionSearch:
 		return m.startSearch(), nil
@@ -169,7 +179,9 @@ func (m Model) jumpToFirstRow() Model {
 }
 
 func (m Model) jumpToLastRow() Model {
-	m.cursor = m.numRows() - 1
+	if len(m.rows) > 0 {
+		m.cursor = len(m.rows) - 1
+	}
 	m.clampOffset()
 	return m
 }
@@ -195,16 +207,28 @@ func (m Model) pageDown() Model {
 	return m
 }
 
-func (m Model) toggleFold() Model {
+func (m Model) toggleFold() (tea.Model, tea.Cmd) {
 	si := m.currentSectionIdx()
 	if si < 0 || si >= len(m.sections) {
-		return m
+		return m, nil
 	}
 
 	prevKind := m.rows[m.cursor].kind
 	prevItem := m.rows[m.cursor].item
 	wasFolded := m.sections[si].folded
-	m.sections[si].folded = !m.sections[si].folded
+	m.sections[si].folded = !wasFolded
+
+	var cmd tea.Cmd
+	if !m.sections[si].folded {
+		sec := &m.sections[si]
+		if sec.state == sectionUnloaded || sec.state == sectionError {
+			sec.state = sectionLoading
+			sec.err = nil
+			m.cancelCounts()
+			cmd = loadArtifactCmd(m.conn, sec.artifact)
+		}
+	}
+
 	m.rebuildRows()
 	if len(m.searchMatches) > 0 {
 		m.searchMatches = nil
@@ -220,7 +244,7 @@ func (m Model) toggleFold() Model {
 	} else {
 		m.setCursorToHeader(si)
 	}
-	return m
+	return m, cmd
 }
 
 func (m *Model) setCursorToHeader(sectionIdx int) {
@@ -276,13 +300,9 @@ func (m *Model) clampOffset() {
 func (m Model) handleWindowResize(msg tea.WindowSizeMsg) Model {
 	m.width = msg.Width
 	m.height = msg.Height
-	m.visibleRows = m.height - chromeLines()
-	if m.visibleRows > m.numRows() {
-		m.visibleRows = m.numRows()
-	}
-	if m.visibleRows < 3 {
-		m.visibleRows = 3
-	}
+	// Keep the viewport height tied to the window, not to the current row
+	// count: sections grow as they are lazily loaded.
+	m.visibleRows = max(m.height-chromeLines(), 3)
 	m.clampOffset()
 	return m
 }

@@ -49,14 +49,15 @@ squix run list_users -f json                                   # always use -f
 ## Explore Schema
 
 ```bash
-squix explore                # Interactive schema explorer TUI (tables + views)
-squix explore --oneline      # Non-interactive: print table/view names one per line
+squix explore                # Interactive schema explorer TUI (all artifact kinds)
+squix explore --oneline      # Non-interactive: print artifact names one per line
 squix explore --oneline --tables   # tables only (--views for views only)
 squix explain orders -d 2    # Show FK relationships as ASCII tree
 ```
 
-Explorer TUI keys: `enter`=SELECT *, `c`=columns, `r`=relationships,
-`Tab`=fold section, `/`=search. Defaults can be overridden by adding
+Explorer TUI keys: `enter`=open, `c`=columns, `r`=relationships,
+`Tab`=fold section, `/`=search in current section. Sections start folded
+(counts shown as `…` while loading) and load fully on unfold. Defaults can be overridden by adding
 `explorer_*` entries under `keybindings:` in config.yaml — see
 docs/keybindings.md.
 
