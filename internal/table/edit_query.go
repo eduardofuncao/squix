@@ -1,7 +1,6 @@
 package table
 
 import (
-	"os"
 	"strings"
 	"time"
 
@@ -11,64 +10,23 @@ import (
 )
 
 func (m Model) editAndRerunQuery() (tea.Model, tea.Cmd) {
-	editorCmd := editor.GetEditorCommand()
-
-	tmpFile, err := os.CreateTemp("", "squix-edit-query-*.sql")
-	if err != nil {
-		return m, nil
-	}
-	tmpPath := tmpFile.Name()
-
-	if _, err := tmpFile.WriteString(m.currentQuery.SQL); err != nil {
-		tmpFile.Close()
-		os.Remove(tmpPath)
-		return m, nil
-	}
-	tmpFile.Close()
-
-	// Get file modification time before editor
-	beforeModTime, err := os.Stat(tmpPath)
-	if err != nil {
-		os.Remove(tmpPath)
-		return m, nil
-	}
-
-	cmd := editor.BuildCommand(editorCmd, tmpPath, m.currentQuery.SQL, editor.CursorAtEndOfFile)
-
-	return m, tea.ExecProcess(cmd, func(err error) tea.Msg {
-		// Check if file was modified
-		afterModTime, statErr := os.Stat(tmpPath)
-		if statErr != nil {
-			os.Remove(tmpPath)
-			return nil
-		}
-
-		// If file wasn't modified, user cancelled (exited without saving)
-		if afterModTime.ModTime().Equal(beforeModTime.ModTime()) || afterModTime.ModTime().Before(beforeModTime.ModTime()) {
-			os.Remove(tmpPath)
-			// Return a message that will show "cancelled" status
-			return queryEditCompleteMsg{
-				sql:       "",
-				cancelled: true,
+	return m.launchEditor(m.currentQuery.SQL, "squix-edit-query-*.sql", editor.CursorAtEndOfFile, true, false,
+		func(sql string, cancelled bool, err error) tea.Msg {
+			if err != nil {
+				return nil
 			}
-		}
-		editedData, readErr := os.ReadFile(tmpPath)
-		os.Remove(tmpPath)
-
-		if err != nil || readErr != nil {
-			return nil
-		}
-
-		editedSQL := strings.TrimSpace(string(editedData))
-		if editedSQL == "" {
-			return nil
-		}
-
-		return queryEditCompleteMsg{
-			sql:       editedSQL,
-			cancelled: false,
-		}
-	})
+			if cancelled {
+				return queryEditCompleteMsg{sql: "", cancelled: true}
+			}
+			editedSQL := strings.TrimSpace(sql)
+			if editedSQL == "" {
+				return nil
+			}
+			return queryEditCompleteMsg{
+				sql:       editedSQL,
+				cancelled: false,
+			}
+		})
 }
 
 type queryEditCompleteMsg struct {

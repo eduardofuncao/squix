@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.astro/
+*.log
+# Squix WASM engine (built by cmd/squix-wasm/build.sh), generated artifacts.
+public/learn/*.wasm
+public/learn/*.wasm.gz
+public/learn/wasm_exec.js
+public/learn/engine.json
+public/learn/example.sql

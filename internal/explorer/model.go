@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/eduardofuncao/squix/internal/config"
 	"github.com/eduardofuncao/squix/internal/db"
+	"github.com/eduardofuncao/squix/internal/editor"
 )
 
 // Artifact type names, shared with cmd/squix flag parsing.
@@ -82,6 +83,11 @@ const (
 type Model struct {
 	width  int
 	height int
+
+	// editorSession is non-nil only in the js/wasm build while the
+	// read-only in-terminal editor shows a definition.
+	editorSession *editor.Session
+	editorDone    func(sql string, cancelled bool, err error) tea.Msg
 
 	sections []section
 	rows     []row

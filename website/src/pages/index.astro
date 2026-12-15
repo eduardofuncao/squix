@@ -1,0 +1,424 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import TerminalDemo from "../components/TerminalDemo.astro";
+import DatabaseCarousel from "../components/DatabaseCarousel.astro";
+import { tracks } from "../learn/tracks";
+const mascot = "/hero_image_v3.png";
+
+const items: { id: string; title: string; blurb: string }[] = [
+  ...tracks.map((t) => ({ id: t.id, title: t.title, blurb: t.blurb })),
+  { id: "", title: "Free play", blurb: "No guidance, just a terminal with squix. Test stuff at your own pace" },
+];
+// Opaque fills (alpha tints ghost through overlapping cards); Free play
+// uses the muted accent, the rest yellow shades.
+const stackColors = ["bg-[#f9ecc0]", "bg-[#f3e2a0]", "bg-[#ecd28a]", "bg-[#f9ecc0]", "bg-[#f3e2a0]", "bg-[#7feed0]"];
+const num = (i: number) => String(i + 1).padStart(2, "0");
+
+const features = [
+  { title: "The Query Stash", body: "Save, search and run your most used SQL" },
+  { title: "Scrollable Results", body: "Update, delete and scroll through your query results with keyboard navigation" },
+  { title: "Database Support", body: "The same binary works with PostgreSQL, MySQL, SQLite, ClickHouse, DuckDB and more" },
+  { title: "Export Anywhere", body: "Export results as CSV, JSON, Markdown or HTML" },
+  {
+    title: "Your Stack",
+    body: "Edit using your preferred $EDITOR, autocomplete with your shell",
+  },
+  {
+    title: "Robot Ready",
+    body: "A skill teaches agents how to run squix",
+  },
+];
+---
+
+<BaseLayout
+  title="Squix: SQL Query Stashing for Terminal Squirrels"
+  description="A CLI tool for managing and executing SQL queries across multiple databases."
+>
+  <div class="flex flex-col items-center gap-16 lg:gap-24 w-full pt-8 sm:pt-16">
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-8 items-center w-full max-w-6xl mx-auto" aria-labelledby="hero-title">
+      <div class="flex flex-col gap-6 text-center lg:text-left">
+        <div class="flex justify-center lg:justify-start">
+          {/* img width = h1 width: mono font, "SQL for the terminal" = 20ch at h1 font-size */}
+          <img src={mascot} alt="Squix squirrels carrying acorns" class="w-[20ch] max-w-full h-auto shrink-0 text-[1.875rem] min-[641px]:text-[2.5rem]" />
+        </div>
+        <h1 id="hero-title" class="!mb-0 -mt-4 leading-tight text-squix-text/80">
+          SQL for the terminal
+        </h1>
+        <p class="text-squix-text/80 max-w-xl mx-auto lg:mx-0 !mb-2">
+          An opensource, keyboard-first, database client for CLI squirrels
+        </p>
+        
+        <div class="flex flex-wrap justify-center lg:justify-start items-center gap-4">
+          <a
+            href="/install"
+            class="rounded-full bg-squix-accent px-8 py-3 font-bold !text-squix-text shadow-lg hover:scale-105 transition-transform active:translate-x-1 active:translate-y-1"
+          >
+            install
+          </a>
+          <button data-start-track="" class="font-bold text-squix-accent-dark decoration-2 underline-offset-4 hover:underline px-4 py-3">
+            interactive demo <span aria-hidden="true" class="inline-block rotate-90 transition-transform duration-300 lg:rotate-0">→</span>
+          </button>
+        </div>
+      </div>
+      
+      <div id="demo" class="w-full min-w-0 flex justify-center transform lg:rotate-1 hover:rotate-0 transition-transform duration-300">
+        <TerminalDemo />
+      </div>
+    </section>
+
+    <div class="stamp-zone relative -my-5 flex w-full max-w-4xl cursor-crosshair items-center justify-start pl-4 sm:-my-8 sm:pl-8">
+      <div class="absolute inset-x-0 top-1/2 h-px bg-squix-text/10"></div>
+      <img src="/stickers/fos-software.png" alt="" aria-hidden="true" class="pointer-events-none relative z-10 w-24 rotate-2 drop-shadow-lg sm:w-28" />
+    </div>
+
+    <section class="w-full max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8" aria-label="Features">
+      {
+        features.map((f) => (
+          <div class="space-y-2">
+            <h2 class="!mb-0 font-bold text-squix-text/80">{f.title}</h2>
+            <p class="!mb-0 text-squix-text/70">{f.body}</p>
+          </div>
+        ))
+      }
+    </section>
+
+    <div class="w-full max-w-full">
+      <DatabaseCarousel />
+    </div>
+
+    <div class="stamp-zone relative -my-5 flex w-full max-w-4xl cursor-crosshair items-center justify-end pr-4 sm:-my-8 sm:pr-8">
+      <div class="absolute inset-x-0 top-1/2 h-px bg-squix-text/10"></div>
+      <img src="/stickers/no-squirrels.png" alt="" aria-hidden="true" class="pointer-events-none relative z-10 w-28 -rotate-6 drop-shadow-lg sm:w-36" />
+    </div>
+
+    <section id="learn" class="w-full max-w-4xl mx-auto" aria-labelledby="learn-title">
+      <h2 id="learn-title" class="!mb-2 text-center font-bold text-squix-text/80">Learn squix by doing</h2>
+      <p class="mb-6 text-center text-squix-text/70">Pick a card! Short guided lessons inside a live terminal in the browser</p>
+      <div class="stack-pile relative mx-auto h-[330px] max-w-sm" style="--hover-i:2.5">
+        <div class="stack-hit" aria-hidden="true"></div>
+        {
+          items.map((t, i) => (
+            <button
+              data-start-track={t.id}
+              style={`--i:${i};`}
+              class:list={[
+                "stack-card group absolute left-1/2 top-0 h-72 w-64 cursor-pointer rounded-2xl border-2 border-squix-text/70 p-5 text-left shadow-[3px_3px_0_0_rgba(26,26,26,0.85)]",
+                stackColors[i],
+              ]}
+            >
+              <span class="block font-mono text-xs text-squix-text/50">{num(i)}</span>
+              <span class="mt-2 block text-lg font-bold text-squix-text">{t.title}</span>
+              <span class="mt-1 block text-sm text-squix-text/70">{t.blurb}</span>
+            </button>
+          ))
+        }
+      </div>
+    </section>
+
+    <div class="stamp-zone relative -my-5 flex w-full max-w-4xl cursor-crosshair items-center justify-start pl-4 sm:-my-8 sm:pl-8">
+      <div class="absolute inset-x-0 top-1/2 h-px bg-squix-text/10"></div>
+      <img src="/stickers/no-mouses.png" alt="" aria-hidden="true" class="pointer-events-none relative z-10 w-32 rotate-1 drop-shadow-lg sm:w-44" />
+    </div>
+
+    <section class="w-full flex flex-col items-center gap-4 mb-6 sm:mb-2 lg:mb-10" aria-label="Sponsors">
+      <div class="text-center flex flex-col gap-4">
+        <div>
+          <h2 class="!mb-1 text-squix-text/80">Support Squix</h2>
+          <p class="text-squix-text/70 !mb-0 max-w-2xl mx-auto">
+            Free and open source forever. If you find it useful, consider giving it a <a href="https://github.com/eduardofuncao/squix" class="font-bold text-squix-accent-dark hover:underline">star</a>, <a href="https://github.com/sponsors/eduardofuncao" class="font-bold text-squix-accent-dark hover:underline">donating</a>, <a href="https://github.com/eduardofuncao/squix/issues" class="font-bold text-squix-accent-dark hover:underline">opening an issue</a> or reaching out directly to <a href="mailto:squix@eduardofuncao.com" class="font-bold text-squix-accent-dark hover:underline">squix@eduardofuncao.com</a>
+          </p>
+        </div>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<img id="stamp-preview" alt="" aria-hidden="true" class="pointer-events-none fixed left-0 top-0 z-[60] hidden opacity-70 drop-shadow-lg" />
+
+<script>
+  // Stamps along the separator lines: hovering a line previews a random
+  // sticker following the cursor; clicking places it on the line there.
+  const stampPreview = document.getElementById("stamp-preview") as HTMLImageElement | null;
+  const stampSrcs = [
+    "/stickers/no-squirrels.png",
+    "/stickers/fos-software.png",
+    "/stickers/go-nutz.png",
+    "/stickers/no-mouses.png",
+    "/stickers/acorn.png",
+    "/stickers/squirrel-powered.png",
+    "/stickers/boba.png",
+    "/stickers/terminal-post.png",
+  ];
+  // Width/height aspect per sticker, so all normalize to a similar visual size
+  // (uniform width made the tall boba sticker much bigger than the wide ones).
+  const stampAspects: Record<string, number> = {
+    "/stickers/no-squirrels.png": 360 / 337,
+    "/stickers/fos-software.png": 300 / 300,
+    "/stickers/go-nutz.png": 360 / 213,
+    "/stickers/no-mouses.png": 400 / 251,
+    "/stickers/acorn.png": 220 / 306,
+    "/stickers/squirrel-powered.png": 300 / 318,
+    "/stickers/boba.png": 200 / 329,
+    "/stickers/terminal-post.png": 480 / 301,
+  };
+  const sizedWidth = (src: string, maxDim: number) => {
+    const a = stampAspects[src] ?? 1;
+    // Wide stickers (oval/terminal-post/go-nutz) get a boost so their shorter
+    // height doesn't make them look smaller than the squarish ones.
+    const dim = a > 1.4 ? Math.round(maxDim * 1.4) : maxDim;
+    return a >= 1 ? dim : Math.round(dim * a);
+  };
+  const spin = () => (Math.random() * 36 - 18).toFixed(1);
+  let previewSrc: string | null = null;
+  let previewSpin = "0";
+  let placedCount = 0;
+
+  // Shuffle-bag: every sticker shows once per cycle, no repeats back-to-back.
+  let stampBag: string[] = [];
+  let lastStamp: string | null = null;
+  function nextStamp() {
+    if (!stampBag.length) {
+      stampBag = [...stampSrcs];
+      for (let i = stampBag.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [stampBag[i], stampBag[j]] = [stampBag[j], stampBag[i]];
+      }
+      if (stampBag.length > 1 && stampBag[stampBag.length - 1] === lastStamp) {
+        const end = stampBag.length - 1;
+        [stampBag[end], stampBag[0]] = [stampBag[0], stampBag[end]];
+      }
+    }
+    lastStamp = stampBag.pop() as string;
+    return lastStamp;
+  }
+
+  let previewArmed = false;
+
+  function pickPreview() {
+    if (!stampPreview) return;
+    previewSrc = nextStamp();
+    previewSpin = spin();
+    stampPreview.src = previewSrc;
+    stampPreview.style.width = `${sizedWidth(previewSrc, 112)}px`;
+    previewArmed = true;
+  }
+
+  function movePreview(e: MouseEvent) {
+    if (!stampPreview) return;
+    if (!previewArmed) pickPreview();
+    stampPreview.style.left = `${e.clientX}px`;
+    stampPreview.style.top = `${e.clientY}px`;
+    stampPreview.style.transform = `translate(-50%, -50%) rotate(${previewSpin}deg) scale(0.94)`;
+    stampPreview.classList.remove("hidden");
+  }
+
+  // The preview is position:fixed, hide it on scroll/blur so it never
+  // appears stuck on screen while the page moves under a still cursor.
+  const hidePreview = () => stampPreview?.classList.add("hidden");
+  window.addEventListener("scroll", hidePreview, { capture: true, passive: true });
+  window.addEventListener("blur", hidePreview);
+
+  let lastPlaceAt = 0;
+  let lastPlaceX = 0;
+  let lastPlaceY = 0;
+
+  document.querySelectorAll<HTMLElement>(".stamp-zone").forEach((zone) => {
+    zone.addEventListener("mouseenter", movePreview);
+    zone.addEventListener("mousemove", movePreview);
+    zone.addEventListener("mouseleave", () => {
+      hidePreview();
+      previewArmed = false;
+    });
+    zone.addEventListener("click", (e) => {
+      // Guard against compat double-fires (touch tap → mouse + click).
+      const now = Date.now();
+      if (now - lastPlaceAt < 350 && Math.abs(e.clientX - lastPlaceX) < 5 && Math.abs(e.clientY - lastPlaceY) < 5) return;
+      lastPlaceAt = now;
+      lastPlaceX = e.clientX;
+      lastPlaceY = e.clientY;
+      const rect = zone.getBoundingClientRect();
+      const img = document.createElement("img");
+      const placedSrc = previewSrc ?? nextStamp();
+      img.src = placedSrc;
+      img.alt = "";
+      img.setAttribute("aria-hidden", "true");
+      img.dataset.placed = "true";
+      img.className = "pointer-events-none absolute drop-shadow-md";
+      img.style.width = `${sizedWidth(placedSrc, 84 + Math.random() * 40)}px`;
+      img.style.left = `${e.clientX - rect.left}px`;
+      img.style.top = `${e.clientY - rect.top}px`;
+      img.style.zIndex = `${20 + placedCount++}`;
+      img.style.transform = `translate(-50%, -50%) rotate(${previewSrc ? previewSpin : spin()}deg)`;
+      zone.appendChild(img);
+      pickPreview();
+      // Hide the ghost right after placing, otherwise it reads as a second
+      // sticker sitting on top of the placed one until the next scroll.
+      stampPreview?.classList.add("hidden");
+    });
+  });
+
+  // Stacked pile: track the hovered card so neighbors nudge away.
+  const stackPile = document.querySelector<HTMLElement>(".stack-pile");
+  const stackCards = [...(stackPile?.querySelectorAll<HTMLElement>(".stack-card") ?? [])];
+  let hoverIdx = -1;
+  function setHover(i: number) {
+    hoverIdx = i;
+    stackPile?.style.setProperty("--hover-i", String(i));
+    stackCards.forEach((c, j) => c.classList.toggle("is-hovered", j === i));
+  }
+  // Track by nearest slot center, not hit-testing: moving toward a covered
+  // neighbor switches as the cursor crosses its slot center. Centers are
+  // analytic (live rects feed back during animation); 12px hysteresis
+  // prevents flip-flop at midpoints.
+  const fanQuery = window.matchMedia("(min-width: 640px)");
+  function slotCenter(j: number, pileRect: DOMRect) {
+    const mid = pileRect.left + pileRect.width / 2;
+    return fanQuery.matches ? mid + (j - 2.5) * 92 : mid + j * 22;
+  }
+  stackPile?.addEventListener("mousemove", (e) => {
+    if (!stackPile) return;
+    const pileRect = stackPile.getBoundingClientRect();
+    let best = -1;
+    let bestDist = Infinity;
+    stackCards.forEach((_, j) => {
+      const d = Math.abs(slotCenter(j, pileRect) - e.clientX);
+      if (d < bestDist) {
+        bestDist = d;
+        best = j;
+      }
+    });
+    if (best >= 0 && best !== hoverIdx) {
+      const curDist =
+        hoverIdx >= 0 ? Math.abs(slotCenter(hoverIdx, pileRect) - e.clientX) : Infinity;
+      if (bestDist < curDist - 12) setHover(best);
+    }
+  });
+  stackCards.forEach((card, i) => card.addEventListener("focus", () => setHover(i)));
+  // No mouseleave handler on purpose: the last hovered card stays in front
+  // (z-order via .is-hovered) until another card takes over.
+
+  // Mobile carousel: centered card pops like the desktop hover, side
+  // cards tilt away. Driven by scroll position via layout offsets.
+  const carouselQuery = window.matchMedia("(max-width: 639px)");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function updateCarouselFan() {
+    if (!stackPile) return;
+    if (!carouselQuery.matches || reducedMotion.matches) {
+      stackCards.forEach((c) => {
+        c.style.transform = "";
+        c.style.removeProperty("z-index");
+      });
+      return;
+    }
+    const center = stackPile.scrollLeft + stackPile.clientWidth / 2;
+    stackCards.forEach((card) => {
+      const w = card.offsetWidth || 1;
+      const off = (card.offsetLeft + w / 2 - center) / w;
+      const a = Math.abs(off);
+      const rotate = Math.max(-16, Math.min(16, off * 8));
+      const scale = 1.24 - 0.22 * Math.min(a, 1.2);
+      const ty = -34 * Math.max(0, 1 - a) + 12 * Math.min(a, 2);
+      card.style.transform = `translateY(${ty.toFixed(1)}px) rotate(${rotate.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+      card.style.setProperty("z-index", String(100 - Math.round(a * 10)), "important");
+    });
+  }
+  let fanRaf = 0;
+  function scheduleFan() {
+    if (fanRaf) return;
+    fanRaf = requestAnimationFrame(() => {
+      fanRaf = 0;
+      updateCarouselFan();
+    });
+  }
+  stackPile?.addEventListener("scroll", scheduleFan, { passive: true });
+  window.addEventListener("resize", scheduleFan);
+  window.addEventListener("load", scheduleFan);
+  updateCarouselFan();
+</script>
+
+<style>
+  /* Stacked pile (learn section): starts fanned out like a hand of cards
+     in Hearthstone (pivot below the cards), and the hovered card lifts up,
+     straightens, and scales toward the viewer. */
+  .stack-card {
+    transform: translate(calc(-50% + var(--i) * 22px), calc(var(--i) * 16px)) rotate(calc(var(--i) * 2deg - 5deg));
+    transform-origin: 50% 130%;
+    transition: transform 0.38s cubic-bezier(0.34, 1.35, 0.64, 1);
+    z-index: calc(10 - var(--i));
+  }
+  .stack-pile:hover .stack-card,
+  .stack-pile:focus-within .stack-card {
+    transform: translate(calc(-50% + var(--i) * 34px), calc(var(--i) * 26px)) rotate(calc(var(--i) * 1.2deg - 3deg));
+  }
+  /* Hit area extends past the fan edges and below so edge cards cannot
+     escape hover range and oscillate. z-index 0 keeps it under cards. */
+  .stack-hit {
+    position: absolute;
+    left: 50%;
+    top: -40px;
+    width: min(960px, 97vw);
+    height: calc(100% + 160px);
+    transform: translateX(-50%);
+    z-index: 0;
+  }
+  @media (min-width: 640px) {
+    /* Start fanned out like a hand of cards (hover adds the nudge/lift). */
+    .stack-pile .stack-card {
+      transform: translate(calc(-50% + (var(--i) - 2.5) * 92px), calc(abs(var(--i) - 2.5) * 10px)) rotate(calc((var(--i) - 2.5) * 7deg));
+    }
+    .stack-pile:hover .stack-card,
+    .stack-pile:focus-within .stack-card {
+      transform: translate(
+          calc(-50% + (var(--i) - 2.5) * 92px + (var(--i) - var(--hover-i, 2.5)) * 6px),
+          calc(abs(var(--i) - 2.5) * 10px)
+        )
+        rotate(calc((var(--i) - 2.5) * 7deg));
+    }
+    .stack-pile:hover .stack-card.is-hovered,
+    .stack-pile:focus-within .stack-card:focus-visible {
+      transform: translate(calc(-50% + (var(--i) - 2.5) * 92px), -38px) rotate(0deg) scale(1.16);
+      box-shadow: 0 18px 30px rgb(0 0 0 / 0.35);
+    }
+  }
+  .stack-pile .stack-card.is-hovered,
+  .stack-pile:focus-within .stack-card:focus-visible {
+    z-index: 30 !important;
+  }
+  @media (max-width: 639px) {
+    /* Mobile: swipe carousel instead of the pile. Cards sit in a
+       snap-scrolling row with the centered card fully readable and
+       neighbors peeking in from the sides. One tap opens the track. */
+    .stack-pile.stack-pile {
+      display: flex;
+      gap: 10px;
+      height: auto;
+      /* Bleed to the viewport edges (body padding is 24px below 640px)
+         so more of the neighboring fan cards show. */
+      margin-inline: -24px;
+      max-width: none;
+      overflow-x: auto;
+      /* Extra block padding houses the popped-up centered card. */
+      padding: 104px calc(50% - min(27vw, 115px)) 48px;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+    .stack-pile::-webkit-scrollbar {
+      display: none;
+    }
+    .stack-hit {
+      display: none;
+    }
+    .stack-pile .stack-card {
+      position: relative;
+      left: auto;
+      top: auto;
+      flex: 0 0 auto;
+      width: min(54vw, 230px);
+      height: 224px;
+      transform: none;
+      transform-origin: 50% 115%;
+      scroll-snap-align: center;
+    }
+  }
+</style>
+

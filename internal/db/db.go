@@ -3,7 +3,6 @@ package db
 import (
 	"database/sql"
 	"fmt"
-	"log"
 )
 
 type Connection struct {
@@ -57,7 +56,7 @@ func (c *Connection) Query(queryName string, args ...any) ([]string, [][]string,
 	defer rows.Close()
 	columns, err := rows.Columns()
 	if err != nil {
-		log.Fatalf("Error getting columns: %v", err)
+		panic(fmt.Sprintf("Error getting columns: %v", err))
 	}
 
 	values := make([]any, len(columns))
@@ -69,7 +68,7 @@ func (c *Connection) Query(queryName string, args ...any) ([]string, [][]string,
 	for rows.Next() {
 		err = rows.Scan(valuePtrs...)
 		if err != nil {
-			log.Fatalf("Error scanning row: %v", err)
+			panic(fmt.Sprintf("Error scanning row: %v", err))
 		}
 		rowData := make([]string, len(columns))
 		for i, val := range values {
@@ -83,7 +82,7 @@ func (c *Connection) Query(queryName string, args ...any) ([]string, [][]string,
 	}
 
 	if err = rows.Err(); err != nil {
-		log.Fatalf("Error during iteration: %v", err)
+		panic(fmt.Sprintf("Error during iteration: %v", err))
 	}
 	return columns, data, nil
 }

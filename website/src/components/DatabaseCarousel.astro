@@ -1,0 +1,45 @@
+---
+const databases = [
+  { name: "PostgreSQL", icon: "/logos/postgresql.svg" },
+  { name: "MySQL", icon: "/logos/mysql.svg" },
+  { name: "SQLite", icon: "/logos/sqlite.svg" },
+  { name: "SQL Server", icon: "/logos/microsoftsqlserver.svg" },
+  { name: "Oracle", icon: "/logos/oracle.svg" },
+  { name: "ClickHouse", icon: "/logos/clickhouse.svg" },
+  { name: "DuckDB", icon: "/logos/duckdb.svg" },
+  { name: "MariaDB", icon: "/logos/mariadb.svg" },
+];
+---
+
+<div class="w-full overflow-hidden flex flex-col py-4 opacity-80">
+  <div class="relative w-full flex overflow-hidden mask-edges">
+    <div class="flex animate-carousel w-max whitespace-nowrap">
+      {[1, 2, 3].map(() => (
+        <div class="flex items-center gap-16 sm:gap-24 px-8 sm:px-12 shrink-0">
+          {databases.map((db) => (
+            <div class="flex items-center gap-3 shrink-0">
+              <img src={db.icon} alt={db.name} class="w-10 h-10 object-contain opacity-80" />
+              <h3 class="!mb-0 font-bold text-squix-text/80 whitespace-nowrap">{db.name}</h3>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  </div>
+</div>
+
+<style>
+  .mask-edges {
+    mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+  }
+  
+  @keyframes carousel {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-33.333333%); }
+  }
+  
+  .animate-carousel {
+    animation: carousel 50s linear infinite;
+  }
+</style>

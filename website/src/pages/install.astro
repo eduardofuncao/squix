@@ -1,0 +1,118 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import CodeBlock from "../components/CodeBlock.astro";
+const releases = "https://github.com/eduardofuncao/squix/releases";
+
+const methods = [
+  { name: "Homebrew", cmd: "brew tap eduardofuncao/squix\nbrew install squix" },
+  { name: "Go install", cmd: "go install github.com/eduardofuncao/squix/cmd/squix@latest" },
+  { name: "Nixpkgs", cmd: "nix run nixpkgs#squix" },
+];
+---
+
+<BaseLayout
+  title="Install Squix"
+  description="Install Squix via Homebrew, Go, or Nix."
+>
+  <div class="flex flex-col items-start gap-8 max-w-2xl mx-auto w-full">
+    <div class="space-y-5">
+      <div>
+        <h1 class="!mb-0">Install Squix</h1>
+        <p class="text-squix-text/70">Pick whichever method matches your system.</p>
+      </div>
+
+      <a
+        id="download-btn"
+        href={releases}
+        class="inline-flex items-center justify-center gap-2 rounded-xl bg-squix-accent px-6 py-3 font-bold !text-squix-text shadow-lg hover:scale-105 transition-transform active:translate-x-1 active:translate-y-1 w-full sm:w-auto"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span id="download-text">Download prebuilt binary</span>
+      </a>
+    </div>
+
+    {
+      methods.map((m) => (
+        <section class="w-full space-y-2">
+          <h2 class="!mb-1">{m.name}</h2>
+          <CodeBlock command={m.cmd} />
+        </section>
+      ))
+    }
+
+    <p class="text-squix-text/70">
+      For Prebuilt Binaries, Nix Flakes, AUR, and more methods, check the <a href="https://github.com/eduardofuncao/squix#installation" target="_blank" rel="noopener" class="text-squix-accent-dark hover:underline font-bold">GitHub Install section</a>.
+    </p>
+
+    <section class="w-full space-y-2">
+      <h2 class="!mb-1">Build from source</h2>
+      <CodeBlock
+        command={'git clone https://github.com/eduardofuncao/squix\ncd squix\ngo build -o squix ./cmd/squix'}
+      />
+      <p class="text-squix-text/70">
+        DuckDB needs CGO (enabled by default). To build without it:
+        <code class="ml-1">CGO_ENABLED=0 go build -o squix ./cmd/squix</code>
+      </p>
+    </section>
+
+    <div class="w-full h-px bg-squix-text/20"></div>
+
+    <section class="w-full space-y-2">
+      <h2 class="!mb-1">First run</h2>
+      <p class="text-squix-text/70">No database handy? Spin up a sample one and explore:</p>
+      <CodeBlock
+        command={'squix example\nsquix init example sqlite example.db\nsquix explore\nsquix run "select * from employees"'}
+      />
+    </section>
+  </div>
+
+  <script>
+    function updateDownloadButton() {
+      const ua = navigator.userAgent.toLowerCase();
+      let os = 'unknown';
+      if (ua.includes('win')) os = 'windows';
+      else if (ua.includes('mac')) os = 'darwin';
+      else if (ua.includes('linux')) os = 'linux';
+
+      let arch = 'amd64';
+      if (ua.includes('arm64') || ua.includes('aarch64')) {
+        arch = 'arm64';
+      }
+
+      const btn = document.getElementById('download-btn') as HTMLAnchorElement;
+      const text = document.getElementById('download-text');
+      
+      if (os !== 'unknown' && btn && text) {
+        // @ts-ignore - userAgentData is not in standard lib yet
+        if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+          // @ts-ignore
+          navigator.userAgentData.getHighEntropyValues(['architecture']).then(info => {
+            if (info.architecture === 'arm') arch = 'arm64';
+            if (info.architecture === 'x86') arch = 'amd64';
+            setLink(os, arch, btn, text);
+          }).catch(() => setLink(os, arch, btn, text));
+        } else {
+          setLink(os, arch, btn, text);
+        }
+      }
+    }
+
+    function setLink(os: string, arch: string, btn: HTMLAnchorElement, text: HTMLElement) {
+      let filename = `squix-${os}-${arch}`;
+      if (os === 'windows') filename += '.exe';
+      
+      btn.href = `https://github.com/eduardofuncao/squix/releases/latest/download/${filename}`;
+      
+      const osNames: Record<string, string> = { windows: 'Windows', darwin: 'macOS', linux: 'Linux' };
+      const archNames: Record<string, string> = { amd64: 'x64', arm64: os === 'darwin' ? 'Apple Silicon' : 'ARM64' };
+      
+      text.textContent = `Download for ${osNames[os]} (${archNames[arch]})`;
+    }
+    
+    updateDownloadButton();
+  </script>
+</BaseLayout>

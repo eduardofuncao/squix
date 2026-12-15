@@ -8,7 +8,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/atotto/clipboard"
+	"github.com/eduardofuncao/squix/internal/clipboard"
 )
 
 type exportFormat string

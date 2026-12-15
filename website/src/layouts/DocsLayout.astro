@@ -2,6 +2,8 @@
 import "../styles/global.css";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
+import TerminalDemo from "../components/TerminalDemo.astro";
+import { tracks } from "../learn/tracks";
 import { getCollection } from "astro:content";
 
 interface Entry {
@@ -15,12 +17,22 @@ interface Props {
 }
 const { title, description, current } = Astro.props;
 
+// Every guided track linked from every docs page; clicking one opens
+// the live learn terminal (mounted hidden below) on that track.
+const learnItems = [
+  ...tracks.map((t) => ({ id: t.id, title: t.title, blurb: t.blurb })),
+  { id: "", title: "Free play", blurb: "No guidance, just a terminal with squix. Test stuff at your own pace." },
+];
+const stackColors = ["bg-[#f9ecc0]", "bg-[#f3e2a0]", "bg-[#ecd28a]", "bg-[#f9ecc0]", "bg-[#f3e2a0]", "bg-[#7feed0]"];
+const num = (i: number) => String(i + 1).padStart(2, "0");
+
 const entries: Entry[] = (await getCollection("docs"))
   .sort((a, b) => a.data.order - b.data.order || (a.data.title ?? a.id).localeCompare(b.data.title ?? b.id))
   .map((e) => ({ slug: e.id, title: e.data.title ?? e.id }));
 
 const navClass = (slug: string) =>
   ["block hover:text-squix-accent-dark", current === slug ? "font-bold text-squix-accent-dark" : "text-squix-text/70"].join(" ");
+
 ---
 
 <!doctype html>
@@ -30,7 +42,7 @@ const navClass = (slug: string) =>
     <meta name="viewport" content="width=device-width" />
     <meta name="description" content={description} />
     <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
-    <link rel="icon" href="https://fav.farm/🐿️" />
+    <link rel="icon" type="image/png" href="/logo-diamond.png" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Squix" />
     <meta property="og:title" content={title} />
@@ -46,8 +58,8 @@ const navClass = (slug: string) =>
     </a>
     <Header />
     <main id="main-content" class="w-full flex-grow">
-      <div class="relative w-full max-w-[680px] mx-auto">
-          <aside class="hidden xl:block absolute top-0 right-full mr-10 w-52" aria-label="Docs navigation">
+      <div class="relative w-full mx-auto md:flex md:max-w-[928px] md:gap-10">
+          <aside class="hidden md:block w-52 shrink-0" aria-label="Docs navigation">
             <nav class="sticky top-8 flex flex-col gap-2 text-sm">
               <a href="/docs" class={navClass("index")}>Getting Started</a>
               {
@@ -60,41 +72,218 @@ const navClass = (slug: string) =>
             </nav>
           </aside>
 
-          <button
-            id="docs-nav-toggle"
-            class="xl:hidden mb-4 w-full text-left rounded-lg border-2 border-squix-text bg-squix-accent/40 px-4 py-2 font-bold"
-            aria-expanded="false"
-            aria-controls="docs-nav-mobile"
-          >
-            Docs menu
-          </button>
-          <div id="docs-nav-mobile" class="xl:hidden hidden mb-6 rounded-lg border-2 border-squix-text/30 bg-background px-4 py-3">
-            <nav class="flex flex-col gap-2 text-sm">
-              <a href="/docs" class={navClass("index")}>Getting Started</a>
+          <div class="min-w-0 flex-1">
+          <nav class="sticky top-0 z-40 -mx-6 mb-4 px-6 py-2 md:hidden" aria-label="Docs sections">
+            <div id="docs-pill-row" class="flex gap-2 overflow-x-auto [mask-image:linear-gradient(to_right,black_88%,transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <a href="/docs" class={`shrink-0 whitespace-nowrap px-1 py-1.5 text-sm ${navClass("index")}`} aria-current={current === "index" ? "page" : undefined}>Getting Started</a>
               {
                 entries.map((e) => (
-                  <a href={`/docs/${e.slug}`} class={navClass(e.slug)}>
+                  <a href={`/docs/${e.slug}`} class={`shrink-0 whitespace-nowrap px-1 py-1.5 text-sm ${navClass(e.slug)}`} aria-current={current === e.slug ? "page" : undefined}>
                     {e.title}
                   </a>
                 ))
               }
-            </nav>
-          </div>
+            </div>
+          </nav>
 
           <article class="w-full max-w-[680px] mx-auto prose">
             <slot />
           </article>
+
+          <section class="docs-learn mt-12" aria-labelledby="docs-learn-title">
+            <h2 id="docs-learn-title">Learn by doing</h2>
+            <p class="mb-6 text-squix-text/70">Pick a card! Short guided lessons inside a live terminal in the browser</p>
+            <div class="stack-pile relative mx-auto h-[330px] max-w-sm" style="--hover-i:2.5">
+              <div class="stack-hit" aria-hidden="true"></div>
+              {
+                learnItems.map((t, i) => (
+                  <button
+                    data-start-track={t.id}
+                    style={`--i:${i};`}
+                    class:list={[
+                      "stack-card group absolute left-1/2 top-0 h-72 w-64 cursor-pointer rounded-2xl border-2 border-squix-text/70 p-5 text-left shadow-[3px_3px_0_0_rgba(26,26,26,0.85)]",
+                      stackColors[i],
+                    ]}
+                  >
+                    <span class="block font-mono text-xs text-squix-text/50">{num(i)}</span>
+                    <span class="mt-2 block text-lg font-bold text-squix-text">{t.title}</span>
+                    <span class="mt-1 block text-sm text-squix-text/70">{t.blurb}</span>
+                  </button>
+                ))
+              }
+            </div>
+          </section>
+          </div>
+        </div>
+
+        <div id="demo" class="hidden">
+          <TerminalDemo />
         </div>
       </main>
       <Footer />
   </body>
 </html>
 
+<style>
+  /* Learn-by-doing fan/carousel, same behavior as the LP learn section. */
+  .stack-card {
+    transform: translate(calc(-50% + var(--i) * 22px), calc(var(--i) * 16px)) rotate(calc(var(--i) * 2deg - 5deg));
+    transform-origin: 50% 130%;
+    transition: transform 0.38s cubic-bezier(0.34, 1.35, 0.64, 1);
+    z-index: calc(10 - var(--i));
+  }
+  .stack-pile:hover .stack-card,
+  .stack-pile:focus-within .stack-card {
+    transform: translate(calc(-50% + var(--i) * 34px), calc(var(--i) * 26px)) rotate(calc(var(--i) * 1.2deg - 3deg));
+  }
+  .stack-hit {
+    position: absolute;
+    left: 50%;
+    top: -40px;
+    width: min(960px, 97vw);
+    height: calc(100% + 160px);
+    transform: translateX(-50%);
+    z-index: 0;
+  }
+  /* Section follows the main content width; fan spacing scales to fit
+     it (469px = rotated fan bounding-box overhead beyond the step span). */
+  .docs-learn {
+    container-type: inline-size;
+    --fan-step: clamp(0px, calc((100cqw - 469px) / 5), 92px);
+  }
+  @media (min-width: 640px) {
+    .stack-pile .stack-card {
+      transform: translate(calc(-50% + (var(--i) - 2.5) * var(--fan-step)), calc(abs(var(--i) - 2.5) * 10px)) rotate(calc((var(--i) - 2.5) * 7deg));
+    }
+    .stack-pile:hover .stack-card,
+    .stack-pile:focus-within .stack-card {
+      transform: translate(
+          calc(-50% + (var(--i) - 2.5) * var(--fan-step) + (var(--i) - var(--hover-i, 2.5)) * 6px),
+          calc(abs(var(--i) - 2.5) * 10px)
+        )
+        rotate(calc((var(--i) - 2.5) * 7deg));
+    }
+    .stack-pile:hover .stack-card.is-hovered,
+    .stack-pile:focus-within .stack-card:focus-visible {
+      transform: translate(calc(-50% + (var(--i) - 2.5) * var(--fan-step)), -38px) rotate(0deg) scale(1.16);
+      box-shadow: 0 18px 30px rgb(0 0 0 / 0.35);
+    }
+  }
+  .stack-pile .stack-card.is-hovered,
+  .stack-pile:focus-within .stack-card:focus-visible {
+    z-index: 30 !important;
+  }
+  @media (max-width: 639px) {
+    .stack-pile.stack-pile {
+      display: flex;
+      gap: 10px;
+      height: auto;
+      margin-inline: -24px;
+      max-width: none;
+      overflow-x: auto;
+      padding: 104px calc(50% - min(27vw, 115px)) 48px;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+    .stack-pile::-webkit-scrollbar {
+      display: none;
+    }
+    .stack-hit {
+      display: none;
+    }
+    .stack-pile .stack-card {
+      position: relative;
+      left: auto;
+      top: auto;
+      flex: 0 0 auto;
+      width: min(54vw, 230px);
+      height: 224px;
+      transform: none;
+      transform-origin: 50% 115%;
+      scroll-snap-align: center;
+    }
+  }
+</style>
+
 <script>
-  const toggle = document.getElementById("docs-nav-toggle");
-  const panel = document.getElementById("docs-nav-mobile");
-  toggle?.addEventListener("click", () => {
-    const open = panel?.classList.toggle("hidden") === false;
-    toggle.setAttribute("aria-expanded", String(open));
+  // Center the active docs pill in the mobile pill row on load.
+  const row = document.getElementById("docs-pill-row");
+  const active = row?.querySelector<HTMLElement>('[aria-current="page"]');
+  if (row && active) {
+    row.scrollTo({ left: active.offsetLeft - row.clientWidth / 2 + active.clientWidth / 2 });
+  }
+
+  // Learn-by-doing fan/carousel (same behavior as the LP learn section).
+  const stackPile = document.querySelector<HTMLElement>(".stack-pile");
+  const stackCards = [...(stackPile?.querySelectorAll<HTMLElement>(".stack-card") ?? [])];
+  let hoverIdx = -1;
+  function setHover(i: number) {
+    hoverIdx = i;
+    stackPile?.style.setProperty("--hover-i", String(i));
+    stackCards.forEach((c, j) => c.classList.toggle("is-hovered", j === i));
+  }
+  const fanQuery = window.matchMedia("(min-width: 640px)");
+  function fanStep() {
+    const w = stackPile?.closest("section")?.clientWidth ?? window.innerWidth;
+    return Math.max(0, Math.min(92, (w - 469) / 5));
+  }
+  function slotCenter(j: number, pileRect: DOMRect) {
+    const mid = pileRect.left + pileRect.width / 2;
+    return fanQuery.matches ? mid + (j - 2.5) * fanStep() : mid + j * 22;
+  }
+  stackPile?.addEventListener("mousemove", (e) => {
+    if (!stackPile) return;
+    const pileRect = stackPile.getBoundingClientRect();
+    let best = -1;
+    let bestDist = Infinity;
+    stackCards.forEach((_, j) => {
+      const d = Math.abs(slotCenter(j, pileRect) - e.clientX);
+      if (d < bestDist) {
+        bestDist = d;
+        best = j;
+      }
+    });
+    if (best >= 0 && best !== hoverIdx) {
+      const curDist =
+        hoverIdx >= 0 ? Math.abs(slotCenter(hoverIdx, pileRect) - e.clientX) : Infinity;
+      if (bestDist < curDist - 12) setHover(best);
+    }
   });
+  stackCards.forEach((card, i) => card.addEventListener("focus", () => setHover(i)));
+
+  const carouselQuery = window.matchMedia("(max-width: 639px)");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function updateCarouselFan() {
+    if (!stackPile) return;
+    if (!carouselQuery.matches || reducedMotion.matches) {
+      stackCards.forEach((c) => {
+        c.style.transform = "";
+        c.style.removeProperty("z-index");
+      });
+      return;
+    }
+    const center = stackPile.scrollLeft + stackPile.clientWidth / 2;
+    stackCards.forEach((card) => {
+      const w = card.offsetWidth || 1;
+      const off = (card.offsetLeft + w / 2 - center) / w;
+      const a = Math.abs(off);
+      const rotate = Math.max(-16, Math.min(16, off * 8));
+      const scale = 1.24 - 0.22 * Math.min(a, 1.2);
+      const ty = -34 * Math.max(0, 1 - a) + 12 * Math.min(a, 2);
+      card.style.transform = `translateY(${ty.toFixed(1)}px) rotate(${rotate.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+      card.style.setProperty("z-index", String(100 - Math.round(a * 10)), "important");
+    });
+  }
+  let fanRaf = 0;
+  function scheduleFan() {
+    if (fanRaf) return;
+    fanRaf = requestAnimationFrame(() => {
+      fanRaf = 0;
+      updateCarouselFan();
+    });
+  }
+  stackPile?.addEventListener("scroll", scheduleFan, { passive: true });
+  window.addEventListener("resize", scheduleFan);
+  window.addEventListener("load", scheduleFan);
+  updateCarouselFan();
 </script>

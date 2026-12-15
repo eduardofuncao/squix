@@ -36,7 +36,7 @@ func (a *App) handleComplete() {
 func (a *App) handleCompletion() {
 	if len(os.Args) < 3 {
 		fmt.Fprintf(os.Stderr, "Usage: squix completion bash|zsh|fish\n")
-		os.Exit(1)
+		exitNow(1)
 	}
 
 	shell := os.Args[2]
@@ -51,7 +51,7 @@ func (a *App) handleCompletion() {
 		script = completion.GenerateFish()
 	default:
 		fmt.Fprintf(os.Stderr, "Unsupported shell: %s\n", shell)
-		os.Exit(1)
+		exitNow(1)
 	}
 
 	fmt.Print(script)

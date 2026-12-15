@@ -1,0 +1,1127 @@
+---
+// Hero terminal: canned autoplay until clicked, then a FLIP zoom into a
+// full live squix (Go/WASM engine, see src/learn/) with guided tracks.
+import { tracks } from "../learn/tracks";
+
+const hl = (s: string) =>
+  `<span class="text-[#1a1a1a] bg-[#45ffca] font-bold">${s}</span>`;
+const dim = (s: string) => `<span class="text-[#6272a4]">${s}</span>`;
+const plain = (s: string) => `<span class="text-[#f8f8f2]">${s}</span>`;
+const cyan = (s: string) => `<span class="text-[#8be9fd]">${s}</span>`;
+const pink = (s: string) => `<span class="text-[#ff79c6] font-bold">${s}</span>`;
+const sep = dim("─".repeat(40));
+const sepTable = dim("─".repeat(51));
+const vsep = dim("│");
+
+const exploreFrame = (selected: number) => {
+  const tables = ["departments", "employees", "timesheets"];
+  return `${pink("◆ explore · sqlite/example (sqlite)")}
+${sep}
+${cyan("▾ Tables (3)")}
+${tables.map((t, i) => `  ${i === selected ? hl(t) : plain(t)}`).join("\n")}
+${cyan("▸ Views (2)")}
+${cyan("▸ Routines (1)")}
+
+${dim("kj:↑↓ enter:open c:columns /:search")}`;
+};
+
+const tableFrame = (row: number, col: number, michaelSalary = "75000", matchLabel?: string, footerOverride?: string, visualSel?: [number, number, number, number], visualLabel?: string) => {
+  const rows = [
+    ["Michael", "Scott", michaelSalary, "Sales"],
+    ["Dwight", "Schrute", "55000", "Sales"],
+    ["Jim", "Halpert", "48000", "Sales"],
+    ["Stanley", "Hudson", "46000", "Sales"],
+    ["Pam", "Beesly", "42000", "Reception"],
+  ];
+  const types = ["TEXT", "TEXT", "REAL", "TEXT"];
+  const widths = [13, 13, 10];
+  const headCell = (txt: string, ci: number) => (ci === 3 ? pink(txt) : pink(txt.padEnd(widths[ci])));
+  const header = [headCell("α first_name", 0), headCell("α last_name", 1), headCell("≈ salary", 2), headCell("α department", 3)].join(vsep);
+  const rowLine = (r: number) =>
+    rows[r]
+      .map((c, ci) => {
+        const text = ci === 3 ? c : c.padEnd(widths[ci]);
+        if (r === row && ci === col) return hl(text);
+        if (visualSel && r >= visualSel[0] && r <= visualSel[2] && ci >= visualSel[1] && ci <= visualSel[3]) return hl(text);
+        const cls = "text-[#f8f8f2]";
+        return `<span class="${cls}">${text}</span>`;
+      })
+      .join(vsep);
+  const body = `${sepTable}
+${header}
+${rows.map((_, r) => rowLine(r)).join("\n")}`;
+  if (footerOverride) return `${body}\n\n${footerOverride}`;
+  const preview = visualLabel
+    ? `<span class="text-[#45ffca] font-bold">${visualLabel}</span> ${dim(`${types[col]} ${rows[row][col]}`)}`
+    : dim(`${types[col]} ${rows[row][col]}`);
+  return `${body}
+
+${preview}
+${dim(`5x4 | In 0.00s | ${row + 1},${col + 1}  hjkl:↑↓←→ u:update${matchLabel ? ` | ${matchLabel}` : ""}`)}`;
+};
+
+// Search mode as in the real TUI: footer shows `/query█` input over the
+// hint line; selection stays put until Enter executes the search.
+const searchFrame = (typed: string) =>
+  tableFrame(1, 0, "75000", undefined, `${hl("/")} ${typed}█\n${dim("Enter: search  Esc: cancel")}`);
+
+// Visual selection (v) as in the real TUI: mode label in the footer
+// preview, selection bounds highlighted, cursor ends the selection.
+const visualFrame = (row: number, col: number, bounds: [number, number, number, number]) =>
+  tableFrame(row, col, "91000", undefined, undefined, bounds, `-- VISUAL ${bounds[2] - bounds[0] + 1}x${bounds[3] - bounds[1] + 1} --`);
+
+const exportPromptFooter = `Export as ${pink("[C]")}SV ${pink("[J]")}SON ${pink("[T]")}SV ${pink("[H]")}TML ${pink("[S]")}QL ${pink("[M]")}arkdown`;
+const exportDoneFooter = `<span class="text-[#50fa7b]">Copied 4 cells as JSON to clipboard</span>`;
+
+const editorFrame = (salary: string, mode = "-- NORMAL --") =>
+  `${pink("UPDATE")} ${plain("employees")}
+${plain("SET salary = '")}${hl(salary || " ")}${plain("'")}
+${plain("WHERE id = '1';")}
+
+${dim(`${mode} ctrl+s:save esc:cancel`)}`;
+
+const demos: { cmd: string; frames: string[]; frameDelays?: number[] }[] = [
+  {
+    cmd: "squix init example sqlite example.db",
+    frames: [
+      `<span class="text-[#50fa7b]">✔</span> Connection created: ${plain("sqlite/example")}
+${dim("example.db ready to explore")}`,
+    ],
+  },
+  {
+    cmd: "squix explore",
+    frames: [exploreFrame(0), exploreFrame(1), exploreFrame(2)],
+  },
+  {
+    cmd: `squix add high-earners \\
+        "SELECT first_name, last_name, salary,
+         department FROM employees WHERE salary > :min"`,
+    frames: [`<span class="text-[#50fa7b]">✔</span> Added query "high-earners" to stash`],
+  },
+  {
+    cmd: "squix run high-earners --min 40000",
+    frames: [
+      tableFrame(0, 0),
+      tableFrame(1, 0),
+      // "/" search: typed into the footer input, then Enter jumps to the match.
+      searchFrame("s"),
+      searchFrame("sc"),
+      searchFrame("sco"),
+      searchFrame("scot"),
+      searchFrame("scott"),
+      tableFrame(0, 1, "75000", "[1/1]"),
+      tableFrame(0, 2),
+      // vim-style update: ciw deletes the word, then digits typed one by one.
+      editorFrame("75000"),
+      editorFrame("", "-- INSERT --"),
+      editorFrame("9", "-- INSERT --"),
+      editorFrame("91", "-- INSERT --"),
+      editorFrame("910", "-- INSERT --"),
+      editorFrame("9100", "-- INSERT --"),
+      editorFrame("91000", "-- INSERT --"),
+      tableFrame(0, 2, "91000"),
+      // Visual selection: v anchors at the salary cell, j/l extend it.
+      visualFrame(0, 2, [0, 2, 0, 2]),
+      visualFrame(1, 2, [0, 2, 1, 2]),
+      visualFrame(1, 3, [0, 2, 1, 3]),
+      // x opens the export format prompt in the footer; j picks JSON.
+      tableFrame(1, 3, "91000", undefined, exportPromptFooter, [0, 2, 1, 3]),
+      tableFrame(1, 3, "91000", undefined, exportDoneFooter),
+    ],
+    // Per-frame delay before showing frame i (ms); search/digits typed fast.
+    frameDelays: [850, 850, 450, 300, 300, 300, 550, 850, 850, 850, 600, 350, 300, 300, 300, 300, 850, 850, 700, 700, 900, 1400],
+  },
+];
+---
+
+<div id="demo-root" class="w-full min-w-0">
+  <div id="demo-hero-slot" class="w-full min-w-0">
+    <div
+      id="demo-window"
+      class="relative mx-auto flex flex-col w-[600px] max-w-full h-[400px] sm:h-[460px] rounded-2xl bg-squix-terminal shadow-xl overflow-hidden cursor-pointer select-none"
+      role="button"
+      tabindex="0"
+      aria-label="Expand the live squix terminal"
+      title="Click to open the live terminal"
+    >
+      <div class="flex shrink-0 items-center gap-2 px-4 py-3 border-b border-white/10">
+        <span
+          id="demo-close-dot"
+          class="w-3 h-3 rounded-full bg-[#ff5f57]"
+          title="Close terminal"
+        ></span>
+        <span class="w-3 h-3 rounded-full bg-[#febc2e]"></span>
+        <span class="w-3 h-3 rounded-full bg-[#28c840]"></span>
+        <span class="ml-3 font-mono text-xs text-white/40">alvin@squix</span>
+        <span class="ml-auto flex items-center gap-1">
+          <span
+            id="demo-expand-hint"
+            class="font-mono text-xs text-white/45 border border-white/15 rounded-full px-3 py-1"
+          >
+            interactive demo
+          </span>
+        </span>
+      </div>
+
+      <div id="autoplay" class="flex-1 min-h-0 w-full overflow-y-auto pb-16 px-4 py-4 sm:px-6 space-y-8 font-mono text-[10px] leading-relaxed sm:text-[13px]">
+        {
+          demos.map((d) => (
+            <div data-demo class="hidden">
+              <div class="flex items-center gap-4 overflow-x-auto">
+                <code class="text-[#c5c8c6] whitespace-pre">
+                  <span class="text-squix-accent">❯ </span>
+                  <span class="cmd-text text-[#f8f8f2] font-bold" data-cmd={d.cmd}><noscript>{d.cmd}</noscript></span>
+                  <span class="demo-cursor hidden" aria-hidden="true">▊</span>
+                </code>
+              </div>
+              {
+                d.frames.map((f, i) => (
+                  <pre
+                    class:list={[
+                      "demo-output demo-frame mt-2 mb-0 !bg-transparent !p-0 !m-0 text-[#c5c8c6] overflow-x-auto",
+                      i === d.frames.length - 1 && "frame-last",
+                    ]}
+                    hidden={i > 0}
+                    data-delay={d.frameDelays?.[i]}
+                    set:html={f}
+                  />
+                ))
+              }
+            </div>
+          ))
+        }
+      </div>
+
+      <div id="xterm-mount" class="hidden flex-1 min-h-0 w-full px-3 pt-4 pb-10"></div>
+
+      <div id="demo-progress" class="hidden absolute left-4 right-4 bottom-3 z-10 rounded-xl bg-squix-terminal/95 border border-white/10 px-4 py-3 shadow-lg">
+        <div class="h-1.5 rounded-full bg-white/10 overflow-hidden">
+          <div id="demo-progress-bar" class="h-full bg-[#45ffca] rounded-full transition-all duration-150" style="width:2%"></div>
+        </div>
+        <p id="demo-progress-label" class="mt-2 font-mono text-xs text-white/50">starting…</p>
+      </div>
+
+      <div id="demo-crash" class="hidden px-6 py-8 text-center">
+        <p class="font-mono text-sm text-[#ff5f57]">the demo engine crashed</p>
+        <p class="font-mono text-xs text-white/50 mt-1">this is a demo bug, not your SQL. sorry!</p>
+        <button id="demo-crash-reload" class="mt-4 font-mono text-xs font-bold bg-[#45ffca] text-[#1a1a1a] rounded-full px-4 py-2 hover:scale-105 transition-transform">
+          reload demo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="demo-stage" class="hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Live squix terminal">
+    <div id="demo-backdrop" class="fixed inset-0 bg-black/40 backdrop-blur-sm"></div>
+    <div id="demo-stage-layout" class="relative min-h-full max-w-[1400px] mx-auto flex flex-col p-3 sm:p-6">
+      <nav id="track-navbar" class="flex flex-wrap shrink-0 items-center gap-2 pb-3" aria-label="Learning tracks">
+        <button
+          type="button"
+          id="learn-home"
+          title="Return to free play"
+          aria-label="Learn squix: return to free play"
+          class="shrink-0 cursor-pointer font-mono text-lg font-bold text-white/90 decoration-squix-accent underline-offset-4 transition-colors hover:text-white hover:underline"
+        >
+          Learn squix
+        </button>
+        <div id="track-picker" class="flex max-sm:order-3 max-sm:w-full items-center gap-1 overflow-x-auto py-0.5 [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:ml-1 sm:[mask-image:none]">
+          {
+            tracks.map((t) => (
+              <button
+                data-track={t.id}
+                class="track-btn shrink-0 whitespace-nowrap font-mono text-xs font-bold rounded-full px-3 py-1.5 text-white/85 hover:text-white hover:bg-white/10 transition-colors"
+              >
+                {t.title}
+              </button>
+            ))
+          }
+        </div>
+        <button
+          type="button"
+          id="learn-close"
+          aria-label="Close learn terminal"
+          title="Close"
+          class="ml-auto shrink-0 cursor-pointer px-2 font-mono text-xl leading-none text-white/70 transition-colors hover:text-white"
+        >
+          ×
+        </button>
+      </nav>
+      <div id="demo-stage-row" class="flex shrink-0 flex-col lg:h-[calc(100dvh-92px)]">
+        <div id="track-progress" class="hidden h-1.5 w-full shrink-0 bg-white/10">
+          <div id="track-progress-bar" class="h-full bg-squix-accent transition-all duration-300" style="width:0%"></div>
+        </div>
+        <div id="demo-stage-inner" class="flex min-h-0 flex-1 flex-col lg:flex-row">
+          <div id="demo-stage-slot" class="flex min-w-0 flex-col justify-center lg:flex-1"></div>
+
+          <aside class="w-full shrink-0 bg-squix-terminal p-5 font-mono lg:w-[400px] lg:overflow-y-auto">
+            <div id="step-card" class="relative mt-4 flex flex-col -rotate-[1.5deg] rounded-[2rem] bg-[#fff3b0] p-6 pt-8 font-mono text-squix-text shadow-[4px_6px_16px_rgba(0,0,0,0.45)]">
+              <span aria-hidden="true" class="absolute -top-3 left-1/2 h-7 w-32 -translate-x-1/2 -rotate-2 bg-white/50"></span>
+              <span id="step-num" class="block font-mono text-sm text-squix-text/50">FREE PLAY</span>
+              <h3 id="step-title" class="mt-2 text-xl font-bold text-squix-text">Free play</h3>
+              <div id="step-body" class="mt-2 text-base leading-relaxed text-squix-text/80 sm:text-lg [&_code]:rounded-[0.3rem] [&_code]:bg-squix-text/10 [&_code]:px-[0.35em] [&_code]:py-[0.15em] [&_code]:font-mono [&_code]:text-[0.9em] [&_code]:whitespace-nowrap [&_kbd]:rounded [&_kbd]:border [&_kbd]:border-squix-text/30 [&_kbd]:border-b-2 [&_kbd]:bg-white/50 [&_kbd]:px-1.5 [&_kbd]:py-px [&_kbd]:font-mono [&_kbd]:text-[0.8em] [&_kbd]:whitespace-nowrap"></div>
+              <code id="step-cmd" class="hidden mt-3 block font-mono text-sm leading-relaxed rounded-lg border border-squix-text/60 bg-squix-terminal px-3 py-2 text-[#7feed0] whitespace-pre-wrap break-words"></code>
+              <div class="mt-4 flex flex-wrap gap-2">
+                <button id="btn-showme" class="flex-1 min-w-[110px] cursor-pointer font-mono text-sm font-bold text-squix-text bg-squix-accent border-2 border-squix-text/70 rounded-full px-4 py-3 shadow-[2px_2px_0_0_rgba(26,26,26,0.85)] hover:scale-[1.03] transition-transform disabled:opacity-40 disabled:hover:scale-100">
+                  show me
+                </button>
+                <button id="btn-skip" class="cursor-pointer font-mono text-sm font-bold text-squix-text border-2 border-squix-text/40 rounded-full px-4 py-3 hover:border-squix-text transition-colors">
+                  skip step
+                </button>
+              </div>
+              <ol id="step-list" class="mt-4 space-y-0.5"></ol>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<noscript>
+  <style>
+    [data-demo].hidden { display: block !important; }
+    .demo-frame { display: none !important; }
+    .demo-frame.frame-last { display: block !important; }
+    .demo-cursor { display: none !important; }
+  </style>
+</noscript>
+
+<style>
+  .demo-cursor {
+    color: #45ffca;
+    animation: demo-blink 1.1s steps(1) infinite;
+  }
+  @keyframes demo-blink {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+  }
+  #demo-window.zooming {
+    transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #xterm-mount .xterm {
+    height: 100%;
+  }
+  /* Touch scrolling is handled manually below (xterm captures touch
+     gestures for selection, so native pan never scrolls its viewport). */
+  #xterm-mount {
+    touch-action: none;
+  }
+  /* Stage: one unified window. Progress strip on top (above the window
+     header divider), terminal + instructions below, sticky-note step
+     card under the divider line. */
+  #demo-stage-row {
+    filter: drop-shadow(0 20px 25px rgb(0 0 0 / 0.35));
+    border-radius: 1rem;
+    overflow: hidden;
+    background: #292929;
+  }
+  #demo-stage #demo-window {
+    border-radius: 0;
+    box-shadow: none;
+  }
+  #demo-stage aside {
+    border-radius: 0;
+    box-shadow: none;
+    position: relative;
+  }
+  @media (min-width: 1024px) {
+    #demo-stage aside {
+      padding-top: 64px;
+    }
+    /* Continuation of the terminal header divider across the aside:
+       aligned with the demo window header bottom border (py-3 + 16px
+       content = 40px). */
+    #demo-stage aside::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 40px;
+      height: 1px;
+      background: rgb(255 255 255 / 0.1);
+      pointer-events: none;
+    }
+  }
+  @keyframes step-pop {
+    from { transform: scale(0.94); }
+    to { transform: scale(1); }
+  }
+  .step-pop {
+    animation: step-pop 0.3s cubic-bezier(0.34, 1.35, 0.64, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .step-pop { animation: none; }
+  }
+  /* Autoplay scrolls programmatically, hide its scrollbars so they don't
+     streak across the terminal frames (esp. the wide run table). */
+  #autoplay,
+  #autoplay * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  #autoplay::-webkit-scrollbar,
+  #autoplay *::-webkit-scrollbar {
+    display: none;
+  }
+</style>
+
+<script>
+  import { Terminal } from "@xterm/xterm";
+  import { FitAddon } from "@xterm/addon-fit";
+  import "@xterm/xterm/css/xterm.css";
+  import { bootEngine, preloadEngine, type EngineEvent, type EngineHandle } from "../learn/engine";
+  import { queryDb } from "../learn/db";
+  import { tracks, type StepCtx, type Token } from "../learn/tracks";
+
+  const $ = <T extends HTMLElement = HTMLElement>(sel: string) =>
+    document.querySelector(sel) as T | null;
+
+  const heroSlot = $("#demo-hero-slot")!;
+  const rootEl = $("#demo-root")!;
+  const windowEl = $("#demo-window")!;
+  const stage = $("#demo-stage")!;
+  const stageSlot = $("#demo-stage-slot")!;
+  const autoplayEl = $("#autoplay")!;
+  const mountEl = $("#xterm-mount")!;
+  const progressEl = $("#demo-progress")!;
+  const progressBar = $("#demo-progress-bar")!;
+  const progressLabel = $("#demo-progress-label")!;
+  const crashEl = $("#demo-crash")!;
+  const expandHint = $("#demo-expand-hint")!;
+  const closeDot = $("#demo-close-dot")!;
+  const backdropEl = $("#demo-backdrop")!;
+  const stageLayoutEl = $("#demo-stage-layout")!;
+  const stageRowEl = $("#demo-stage-row")!;
+  const stageInnerEl = $("#demo-stage-inner")!;
+
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, reducedMotion ? 0 : ms));
+
+  // autoplay (pre-click canned replay)
+  let autoplayTimers: number[] = [];
+  let autoplayRunning = false;
+  // Commands render empty (text lives in <noscript> for the no-JS
+  // fallback) so nothing flashes before the typing animation starts.
+  const demoBlocks = [...document.querySelectorAll<HTMLElement>("[data-demo]")].map((el) => {
+    const cmd = el.querySelector(".cmd-text") as HTMLElement;
+    const frames = [...el.querySelectorAll<HTMLElement>(".demo-output")];
+    const cursor = el.querySelector(".demo-cursor") as HTMLElement;
+    const text = cmd.dataset.cmd ?? cmd.querySelector("noscript")?.textContent ?? cmd.textContent ?? "";
+    cmd.dataset.text = text;
+    cmd.textContent = "";
+    return { el, cmd, frames, cursor, text };
+  });
+
+  function showFrame(b: (typeof demoBlocks)[number], idx: number) {
+    b.frames.forEach((f, i) => (f.hidden = i !== idx));
+  }
+
+  function stopAutoplay(showAll = false) {
+    autoplayRunning = false;
+    autoplayTimers.forEach(clearTimeout);
+    autoplayTimers = [];
+    if (showAll) {
+      for (const b of demoBlocks) {
+        b.el.classList.remove("hidden");
+        b.cmd.textContent = b.text;
+        showFrame(b, b.frames.length - 1);
+        b.cursor.remove();
+      }
+    }
+  }
+
+  async function playAutoplay() {
+    if (autoplayRunning || expanded) return;
+    autoplayRunning = true;
+    for (;;) {
+      for (const b of demoBlocks) {
+        if (!autoplayRunning || expanded) return;
+        b.el.classList.remove("hidden");
+        b.frames.forEach((f) => (f.hidden = true));
+        b.cmd.textContent = "";
+        b.cursor.classList.remove("hidden");
+        autoplayEl.scrollTop = autoplayEl.scrollHeight;
+        for (const ch of b.text) {
+          if (!autoplayRunning || expanded) return;
+          b.cmd.textContent += ch;
+          await sleep(24);
+        }
+        showFrame(b, 0);
+        b.cursor.classList.add("hidden");
+        autoplayEl.scrollTop = autoplayEl.scrollHeight;
+        for (let i = 1; i < b.frames.length; i++) {
+          await sleep(Number(b.frames[i].dataset.delay) || 850);
+          if (!autoplayRunning || expanded) return;
+          showFrame(b, i);
+          autoplayEl.scrollTop = autoplayEl.scrollHeight;
+        }
+        await sleep(1500);
+      }
+      await sleep(3200);
+      for (const b of demoBlocks) {
+        b.el.classList.add("hidden");
+        b.frames.forEach((f) => (f.hidden = true));
+        b.cmd.textContent = "";
+      }
+      autoplayEl.scrollTop = 0;
+    }
+  }
+
+  // engine boot
+  let term: Terminal | null = null;
+  let fit: FitAddon | null = null;
+  let engine: EngineHandle | null = null;
+
+  // Programmatic focus pops the soft keyboard on touch devices (e.g. after
+  // Show-me playback), shuffling the view. Only auto-focus with a fine
+  // (mouse/trackpad) pointer; touch users tap the terminal to type.
+  function focusTerm() {
+    if (window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 640) return;
+    term?.focus();
+  }
+  let booting: Promise<EngineHandle> | null = null;
+  let expanded = false;
+
+  function setProgress(frac: number, label: string) {
+    progressBar.style.width = `${Math.max(2, Math.round(frac * 100))}%`;
+    progressLabel.textContent = label;
+  }
+
+  async function ensureEngine(): Promise<EngineHandle> {
+    if (engine) return engine;
+    booting ??= (async () => {
+      stopAutoplay(false);
+      autoplayEl.classList.add("hidden");
+      mountEl.classList.remove("hidden");
+      progressEl.classList.remove("hidden");
+      setProgress(0.02, "loading sqlite");
+
+      term = new Terminal({
+        fontFamily: "'Maple Mono', ui-monospace, monospace",
+        fontSize: window.innerWidth < 640 ? 11 : 13,
+        theme: {
+          background: "#292929",
+          foreground: "#c5c8c6",
+          cursor: "#45ffca",
+          selectionBackground: "rgba(69,255,202,0.35)",
+        },
+        scrollback: 5000,
+        allowProposedApi: true,
+      });
+      fit = new FitAddon();
+      term.loadAddon(fit);
+      term.open(mountEl);
+
+      // Touch scroll: xterm captures touch gestures (selection), so native
+      // pan never scrolls its viewport. Drive the public scrollLines API
+      // from touch deltas instead (its viewport is virtualized: scrollTop
+      // on the element is always 0 and has no effect).
+      let touchLastY: number | null = null;
+      let touchAccum = 0;
+      mountEl.addEventListener(
+        "touchstart",
+        (e) => {
+          touchLastY = e.touches[0]?.clientY ?? null;
+          touchAccum = 0;
+        },
+        { passive: true },
+      );
+      mountEl.addEventListener(
+        "touchmove",
+        (e) => {
+          const y = e.touches[0]?.clientY;
+          if (y == null || touchLastY == null || !term) return;
+          touchAccum += touchLastY - y;
+          touchLastY = y;
+          const vp = mountEl.querySelector<HTMLElement>(".xterm-viewport");
+          const linePx = vp && term.rows > 0 ? vp.clientHeight / term.rows : 16;
+          const whole = Math.trunc(touchAccum / linePx);
+          if (whole !== 0) {
+            term.scrollLines(whole);
+            touchAccum -= whole * linePx;
+          }
+          e.preventDefault();
+        },
+        { passive: false },
+      );
+      const clearTouch = () => {
+        touchLastY = null;
+      };
+      mountEl.addEventListener("touchend", clearTouch, { passive: true });
+      mountEl.addEventListener("touchcancel", clearTouch, { passive: true });
+      // Debug/smoke handle: lets headless tests read the terminal buffer.
+      (window as unknown as Record<string, unknown>).__squixTerm = term;
+
+      engine = await bootEngine({
+        write: (bytes) => term?.write(bytes),
+        onEvent: handleEngineEvent,
+        onProgress: setProgress,
+        onCrash: () => {
+          crashEl.classList.remove("hidden");
+          progressEl.classList.add("hidden");
+        },
+        size: [term.cols || 100, term.rows || 30],
+      });
+      term.onData((data) => engine?.input(data));
+      progressEl.classList.add("hidden");
+      crashEl.classList.add("hidden");
+      fit.fit();
+      engine.resize(term.cols, term.rows);
+      return engine;
+    })();
+    try {
+      return await booting;
+    } catch (e) {
+      booting = null;
+      progressEl.classList.add("hidden");
+      progressLabel.textContent = e instanceof Error ? e.message : String(e);
+      progressEl.classList.remove("hidden");
+      throw e;
+    }
+  }
+
+  function refit() {
+    if (!term || !fit || !engine) return;
+    if (mountEl.clientWidth < 50 || mountEl.clientHeight < 50) return;
+    try {
+      fit.fit();
+      // FitAddon sizes the canvas to the mount's full box (padding
+      // included), so the last row lands flush/past the window's bottom
+      // edge. Shrink by 3 rows: prompt gets a clear margin below it.
+      if (term.rows > 8) term.resize(term.cols, term.rows - 3);
+      engine.resize(term.cols, term.rows);
+    } catch {
+      /* terminal not laid out yet */
+    }
+  }
+
+  let refitTimer = 0;
+  function scheduleRefit() {
+    clearTimeout(refitTimer);
+    refitTimer = window.setTimeout(refit, 120);
+  }
+  window.addEventListener("resize", scheduleRefit);
+  new ResizeObserver(scheduleRefit).observe(stageSlot);
+  new ResizeObserver(scheduleRefit).observe(heroSlot);
+
+  // Stacked (<lg) stage: give the terminal slot whatever viewport height
+  // remains after navbar + instructions, so the pair fills the window when
+  // content is short and the stage scrolls when it is tall. Explicit px
+  // (not flex/grid fractions) keeps xterm's canvas out of the sizing loop.
+  const stageAside = document.querySelector<HTMLElement>("#demo-stage aside");
+  const trackNavbar = $("#track-navbar");
+  function fitMobileSlot() {
+    if (!expanded || window.innerWidth >= 1024) {
+      stageSlot.style.height = "";
+      return;
+    }
+    if (!stageAside || !trackNavbar) return;
+    const avail = window.innerHeight - trackNavbar.offsetHeight - stageAside.offsetHeight - 24;
+    stageSlot.style.height = `${Math.max(320, avail)}px`;
+  }
+  if (stageAside) new ResizeObserver(fitMobileSlot).observe(stageAside);
+  if (trackNavbar) new ResizeObserver(fitMobileSlot).observe(trackNavbar);
+  window.addEventListener("resize", fitMobileSlot);
+
+  // FLIP zoom
+  function flipMove(targetSlot: HTMLElement, fromRect: DOMRect): Promise<void> {
+    return new Promise((resolve) => {
+      const parent = windowEl.parentElement;
+      parent?.appendChild(windowEl);
+      targetSlot.appendChild(windowEl);
+      const toRect = targetSlot.getBoundingClientRect();
+      const dx = fromRect.left - toRect.left;
+      const dy = fromRect.top - toRect.top;
+      const sx = fromRect.width / Math.max(1, toRect.width);
+      const sy = fromRect.height / Math.max(1, toRect.height);
+      windowEl.style.transformOrigin = "0 0";
+      windowEl.style.transform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+      windowEl.classList.add("zooming");
+      const startAnim = () => {
+        if (settled) return;
+        windowEl.style.transform = "";
+        windowEl.addEventListener("transitionend", done, { once: true });
+        setTimeout(done, 500);
+      };
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        windowEl.classList.remove("zooming");
+        windowEl.style.transformOrigin = "";
+        resolve();
+      };
+      if (reducedMotion) {
+        done();
+      } else {
+        // rAF can stall in headless/occluded pages; a timer fallback
+        // guarantees the animation (and expand) always completes.
+        requestAnimationFrame(() => requestAnimationFrame(startAnim));
+        setTimeout(startAnim, 80);
+      }
+    });
+  }
+
+  async function expand(trackId?: string) {
+    if (expanded) {
+      if (trackId) startTrack(trackId);
+      return;
+    }
+    expanded = true;
+    stopAutoplay(false);
+    const heroRect = windowEl.getBoundingClientRect();
+    heroSlot.style.height = `${heroRect.height}px`;
+    // Portal the stage to <body>: the hero wrapper is rotated, and a
+    // transformed ancestor breaks position:fixed + FLIP rects.
+    document.body.appendChild(stage);
+    stage.classList.remove("hidden");
+    stage.scrollTop = 0;
+    document.body.style.overflow = "hidden";
+    windowEl.classList.remove("cursor-pointer");
+    expandHint.classList.add("hidden");
+    closeDot.classList.add("cursor-pointer", "hover:scale-125", "transition-transform");
+    closeDot.title = "Close terminal";
+    windowEl.style.width = "100%";
+    fitMobileSlot();
+    await flipMove(stageSlot, heroRect);
+    // Window now fills the slot height.
+    windowEl.style.height = "100%";
+    scheduleRefit();
+
+    const eng = await ensureEngine().catch(() => null);
+    if (eng) {
+      refit();
+      focusTerm();
+    }
+    if (trackId) startTrack(trackId);
+  }
+
+  async function collapse() {
+    if (!expanded) return;
+    const stageRect = windowEl.getBoundingClientRect();
+    windowEl.style.width = "";
+    await flipMove(heroSlot, stageRect);
+    windowEl.style.height = "";
+    mountEl.style.height = "";
+    stage.classList.add("hidden");
+    rootEl.appendChild(stage);
+    document.body.style.overflow = "";
+    heroSlot.style.height = "";
+    expanded = false;
+    expandHint.classList.remove("hidden");
+    closeDot.classList.remove("cursor-pointer", "hover:scale-125", "transition-transform");
+    closeDot.title = "Close terminal";
+    windowEl.classList.add("cursor-pointer");
+    scheduleRefit();
+    windowEl.focus();
+  }
+
+  windowEl.addEventListener("click", () => {
+    if (!expanded) void expand();
+  });
+  windowEl.addEventListener("keydown", (e) => {
+    if (!expanded && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      void expand();
+    }
+  });
+  closeDot.addEventListener("click", (e) => {
+    if (!expanded) return;
+    e.stopPropagation();
+    void collapse();
+  });
+  // Clicking the dimmed backdrop (or the stage gaps around the window
+  // and panel) also closes back to the page.
+  stage.addEventListener("click", (e) => {
+    if (
+      e.target === backdropEl ||
+      e.target === stage ||
+      e.target === stageLayoutEl ||
+      e.target === stageRowEl ||
+      e.target === stageInnerEl ||
+      e.target === stageSlot
+    ) {
+      void collapse();
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!expanded || e.key !== "Escape") return;
+    // Esc inside the terminal belongs to the app (editor cancel, table
+    // quit, …). Esc anywhere else collapses back to the page.
+    if (mountEl.contains(document.activeElement)) return;
+    void collapse();
+  });
+  windowEl.addEventListener("mouseenter", preloadEngine);
+  windowEl.addEventListener("focus", preloadEngine, { once: true });
+
+  // learn engine
+  const stepTitle = $("#step-title")!;
+  const stepBody = $("#step-body")!;
+  const stepCmd = $("#step-cmd") as HTMLElement;
+  const stepList = $("#step-list")!;
+  const btnShowMe = $("#btn-showme") as HTMLButtonElement;
+  const btnSkip = $("#btn-skip") as HTMLButtonElement;
+  const stepCard = $("#step-card")!;
+  const stepNum = $("#step-num")!;
+
+  let track: (typeof tracks)[number] | null = null;
+  let stepIdx = 0;
+  let lastArgs: string[] | undefined;
+  let lastCode: number | undefined;
+  let lastKey: string | undefined;
+  let lastKind: string | undefined;
+  let keysSince: string[] = [];
+  // Debug/smoke handle: lets headless tests observe learn-engine state.
+  (window as unknown as Record<string, unknown>).__squixLearn = {
+    get keys() { return [...keysSince]; },
+    get step() { return stepIdx; },
+    get track() { return track?.id; },
+  };
+  let typedSince = "";
+  let completed: Record<string, boolean> = {};
+  try {
+    completed = JSON.parse(localStorage.getItem("squix-learn-completed") ?? "{}");
+  } catch { /* ignore */ }
+
+  function saveCompleted() {
+    try {
+      localStorage.setItem("squix-learn-completed", JSON.stringify(completed));
+    } catch { /* ignore */ }
+  }
+
+  function markPicker() {
+    document.querySelectorAll<HTMLButtonElement>(".track-btn").forEach((b) => {
+      const id = b.dataset.track ?? "";
+      const active = track?.id === id;
+      const done = !!completed[id];
+      b.classList.toggle("bg-squix-accent", active);
+      b.classList.toggle("text-squix-text", active);
+      b.classList.toggle("text-[#45ffca]", !active && done);
+      b.classList.toggle("text-white/85", !active && !done);
+      b.textContent = `${done ? "✓ " : ""}${tracks.find((t) => t.id === id)?.title ?? id}`;
+    });
+  }
+
+  const progressWrap = $("#track-progress")!;
+  const progressBarEl = $("#track-progress-bar")!;
+  function renderProgress() {
+    if (!track) {
+      progressWrap.classList.add("hidden");
+      return;
+    }
+    progressWrap.classList.remove("hidden");
+    const pct = Math.round((Math.min(stepIdx, track.steps.length) / track.steps.length) * 100);
+    progressBarEl.style.width = `${pct}%`;
+  }
+
+  function ctx(): StepCtx {
+    return {
+      args: lastArgs,
+      code: lastCode,
+      key: lastKey,
+      kind: lastKind,
+      keys: keysSince,
+      typed: typedSince,
+      db: (sql) => queryDb("example.db", sql),
+    };
+  }
+
+  // Hand-drawn step markers: wobbly scribble circle (todo), scribble
+  // circle + play tick (current), sketchy check (done).
+  const ICON_DONE = `<svg aria-hidden="true" viewBox="0 0 16 16" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.3 8.6 L5.8 12.1 L13.6 3.4"/></svg>`;
+  const ICON_CURRENT = `<svg aria-hidden="true" viewBox="0 0 16 16" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8.2 1.4 C12.1 1.1 14.6 4.1 14.1 8.1 C13.6 12.3 10.2 14.9 6.6 14.4 C3.1 13.9 1.3 11.1 2.1 7.6 C2.9 4.3 5.2 2.2 8.8 1.9"/><path d="M7 5.8 L10.8 8 L7.1 10.3 Z" fill="currentColor" stroke="none"/></svg>`;
+  const ICON_TODO = `<svg aria-hidden="true" viewBox="0 0 16 16" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8.1 1.6 C11.9 1.3 14.4 4.2 13.9 8.2 C13.3 12.2 10.1 14.7 6.5 14.3 C3.2 13.9 1.4 11.2 2.2 7.7 C3 4.5 5.1 2.1 8.7 1.8"/></svg>`;
+
+  function renderStepList() {
+    stepList.innerHTML = "";
+    if (!track) return;
+    // Show only a 3-item window around the current step, not the whole
+    // track at once; the window slides as the step advances. Hidden
+    // neighbors peek in as faded, clipped ghost rows at both ends.
+    const WINDOW = 3;
+    const start =
+      track.steps.length > WINDOW
+        ? Math.min(Math.max(stepIdx - 1, 0), track.steps.length - WINDOW)
+        : 0;
+    const makeDot = (icon: string, colorCls: string) => {
+      const dot = document.createElement("span");
+      dot.className = `grid h-4 w-4 shrink-0 place-items-center ${colorCls}`;
+      dot.innerHTML = icon;
+      return dot;
+    };
+    const ghostRow = (idx: number, after: boolean) => {
+      const li = document.createElement("li");
+      li.className = "flex h-[18px] items-center gap-2.5 overflow-hidden px-2 opacity-40";
+      const mask = after
+        ? "linear-gradient(to bottom, black 20%, transparent 95%)"
+        : "linear-gradient(to bottom, transparent 5%, black 80%)";
+      li.style.maskImage = mask;
+      li.style.webkitMaskImage = mask;
+      const label = document.createElement("span");
+      label.className = "text-lg text-squix-text/55";
+      label.textContent = track?.steps[idx]?.title ?? "";
+      li.append(makeDot(ICON_TODO, "text-squix-text/35"), label);
+      return li;
+    };
+    if (start > 0) stepList.appendChild(ghostRow(start - 1, false));
+    track.steps.slice(start, start + WINDOW).forEach((s, j) => {
+      const i = start + j;
+      const done = i < stepIdx;
+      const current = i === stepIdx;
+      const li = document.createElement("li");
+      li.className =
+        "flex items-center gap-2.5 rounded-lg px-2 py-1.5 " +
+        (current ? "bg-squix-text/10 font-bold" : "");
+      const dot = done
+        ? makeDot(ICON_DONE, "text-squix-accent-dark")
+        : current
+          ? makeDot(ICON_CURRENT, "text-squix-accent-dark")
+          : makeDot(ICON_TODO, "text-squix-text/35");
+      const label = document.createElement("span");
+      label.className =
+        "text-lg " + (done ? "text-squix-text/40 line-through" : current ? "text-squix-text" : "text-squix-text/55");
+      label.textContent = s.title;
+      li.append(dot, label);
+      stepList.appendChild(li);
+    });
+    if (start + WINDOW < track.steps.length) stepList.appendChild(ghostRow(start + WINDOW, true));
+  }
+
+  let popToken = 0;
+  function popStepCard() {
+    const token = ++popToken;
+    stepCard.classList.remove("step-pop");
+    void stepCard.offsetWidth;
+    stepCard.classList.add("step-pop");
+    window.setTimeout(() => {
+      if (token === popToken) stepCard.classList.remove("step-pop");
+    }, 340);
+  }
+
+  function renderStep() {
+    renderProgress();
+    if (!track) {
+      stepNum.textContent = "FREE PLAY";
+      stepCard.classList.remove("bg-[#fff3b0]");
+      stepCard.classList.add("bg-[#7feed0]");
+      stepTitle.textContent = "Free play";
+      stepBody.innerHTML =
+        "This is a real shell with squix installed and a little 'The Office' inspired database setup. Try <code>squix explore</code> or type <code>squix help</code> at the prompt. Pick a track above, or just mess around with squix! refresh resets the database.";
+      stepCmd.classList.add("hidden");
+      btnShowMe.classList.add("hidden");
+      btnSkip.classList.add("hidden");
+      stepList.innerHTML = "";
+      return;
+    }
+    const step = track.steps[stepIdx];
+    btnShowMe.classList.remove("hidden");
+    btnSkip.classList.remove("hidden");
+    if (!step) {
+      stepNum.textContent = `${String(track.steps.length).padStart(2, "0")} / ${String(track.steps.length).padStart(2, "0")}`;
+      stepCard.classList.remove("bg-[#7feed0]");
+      stepCard.classList.add("bg-[#fff3b0]");
+      stepTitle.innerHTML = `Track complete <img src="/stickers/acorn.png" alt="" class="ml-1 inline-block h-[1.2em] w-auto align-[-0.2em]" />`;
+      stepBody.innerHTML =
+        "Nice work. Keep playing around witout squix or try another learning track.";
+      stepCmd.classList.add("hidden");
+      btnShowMe.classList.add("hidden");
+      btnSkip.classList.add("hidden");
+      renderStepList();
+      return;
+    }
+    stepNum.textContent = `${String(stepIdx + 1).padStart(2, "0")} / ${String(track.steps.length).padStart(2, "0")}`;
+    stepCard.classList.remove("bg-[#7feed0]");
+    stepCard.classList.add("bg-[#fff3b0]");
+    stepTitle.textContent = step.title;
+    stepBody.innerHTML = step.body;
+    if (step.cmd) {
+      stepCmd.textContent = "❯ " + step.cmd;
+      stepCmd.classList.remove("hidden");
+    } else {
+      stepCmd.classList.add("hidden");
+    }
+    renderStepList();
+  }
+
+  function startTrack(id: string) {
+    const t = tracks.find((x) => x.id === id);
+    if (!t) return;
+    track = t;
+    stepIdx = 0;
+    keysSince = [];
+    typedSince = "";
+    lastArgs = lastCode = lastKey = lastKind = undefined;
+    sendGeneration++;
+    markPicker();
+    renderStep();
+    popStepCard();
+  }
+
+  // "Learn squix" title: back to free play. UI-only reset (completed marks
+  // and the terminal/DB state are untouched); cancels any Show-me playback.
+  function returnToFreePlay() {
+    track = null;
+    stepIdx = 0;
+    keysSince = [];
+    typedSince = "";
+    lastArgs = lastCode = lastKey = lastKind = undefined;
+    sendGeneration++;
+    markPicker();
+    renderStep();
+    popStepCard();
+    focusTerm();
+  }
+
+  function finishTrack() {
+    if (!track) return;
+    completed[track.id] = true;
+    saveCompleted();
+    markPicker();
+    stepIdx = track.steps.length;
+    renderStep();
+  }
+
+  function advance() {
+    if (!track) return;
+    keysSince = [];
+    typedSince = "";
+    stepIdx++;
+    if (stepIdx >= track.steps.length) finishTrack();
+    else renderStep();
+  }
+
+  function evaluate() {
+    if (!track || stepIdx >= track.steps.length) return;
+    const step = track.steps[stepIdx];
+    let ok = false;
+    try {
+      ok = step.done(ctx());
+    } catch {
+      ok = false;
+    }
+    if (ok) advance();
+  }
+
+  function handleEngineEvent(ev: EngineEvent) {
+    if (ev.type === "command") {
+      lastArgs = ev.args;
+      lastCode = ev.code;
+      lastKey = lastKind = undefined;
+    } else if (ev.type === "key") {
+      lastKind = ev.kind;
+      lastKey = ev.key;
+      if (ev.kind && ev.key) keysSince.push(`${ev.kind}:${ev.key}`);
+      if (ev.key && ev.key.length === 1) typedSince += ev.key;
+    }
+    evaluate();
+  }
+
+  // DB-backed steps (update/delete) complete on state, not just keys.
+  setInterval(() => {
+    if (expanded && track) evaluate();
+  }, 700);
+
+  const KEY_BYTES: Record<string, string> = {
+    enter: "\r",
+    esc: "\x1b",
+    tab: "\t",
+    space: " ",
+    backspace: "\x7f",
+    up: "\x1b[A",
+    down: "\x1b[B",
+    right: "\x1b[C",
+    left: "\x1b[D",
+    home: "\x1b[H",
+    end: "\x1b[F",
+    pgup: "\x1b[5~",
+    pgdown: "\x1b[6~",
+    delete: "\x1b[3~",
+    "ctrl+s": "\x13",
+    "ctrl+u": "\x15",
+    "ctrl+c": "\x03",
+    "ctrl+a": "\x01",
+    "ctrl+e": "\x05",
+    "ctrl+d": "\x04",
+  };
+
+  let sending = false;
+  let sendGeneration = 0;
+  async function sendTokens(tokens: Token[]) {
+    if (!engine) return;
+    // Queue behind an in-flight playback instead of dropping the click
+    // (step advances often land during the previous send's final sleep).
+    while (sending) await new Promise((r) => setTimeout(r, 50));
+    const gen = ++sendGeneration;
+    sending = true;
+    btnShowMe.disabled = true;
+    try {
+      for (const tok of tokens) {
+        if (gen !== sendGeneration) break;
+        if ("text" in tok) {
+          engine.input(tok.text);
+        } else {
+          const bytes = KEY_BYTES[tok.key] ?? (tok.key.length === 1 ? tok.key : "");
+          if (bytes) engine.input(bytes);
+        }
+        await sleep(420);
+      }
+    } finally {
+      sending = false;
+      btnShowMe.disabled = false;
+      focusTerm();
+    }
+  }
+
+  btnShowMe.addEventListener("click", () => {
+    const step = track?.steps[stepIdx];
+    if (step?.showMe) void sendTokens(step.showMe);
+  });
+  btnSkip.addEventListener("click", () => advance());
+  $("#demo-crash-reload")?.addEventListener("click", () => location.reload());
+  document
+    .querySelectorAll<HTMLButtonElement>(".track-btn")
+    .forEach((b) => b.addEventListener("click", () => startTrack(b.dataset.track ?? "")));
+  $("#learn-home")?.addEventListener("click", returnToFreePlay);
+  $("#learn-close")?.addEventListener("click", () => void collapse());
+
+  // External triggers: track cards/buttons anywhere on the page
+  // (landing learn card, docs learn hints) + ?track= deep links.
+  document.querySelectorAll<HTMLElement>("[data-start-track]").forEach((el) => {
+    el.addEventListener("click", () => {
+      const id = el.dataset.startTrack ?? "";
+      document.getElementById("demo")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent("squix:start-track", { detail: id }));
+      }, 250);
+    });
+  });
+  window.addEventListener("squix:start-track", (e) => {
+    const id = (e as CustomEvent<string>).detail;
+    void expand(id);
+  });
+  const startParam = new URLSearchParams(location.search).get("track");
+  if (startParam && tracks.some((t) => t.id === startParam)) {
+    setTimeout(() => void expand(startParam), 700);
+  } else if (location.hash === "#demo") {
+    setTimeout(() => void expand(), 700);
+  }
+
+  markPicker();
+  renderStep();
+
+  // init autoplay
+  if (reducedMotion) {
+    stopAutoplay(true);
+  } else {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((en) => en.isIntersecting)) {
+          io.disconnect();
+          void playAutoplay();
+        }
+      },
+      { threshold: 0.3 },
+    );
+    io.observe(autoplayEl);
+  }
+</script>

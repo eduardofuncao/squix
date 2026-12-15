@@ -18,6 +18,10 @@ import (
 func chromeLines() int { return 6 }
 
 func (m Model) View() tea.View {
+	if m.editorSession != nil {
+		return m.editorSession.View()
+	}
+
 	if m.width == 0 {
 		return tea.NewView("Loading...")
 	}
@@ -98,7 +102,7 @@ func (m Model) renderRow(idx int) string {
 		if sec.err != nil {
 			msg = sec.err.Error()
 		}
-		label := fmt.Sprintf("  ⚠ %s — enter to retry", msg)
+		label := fmt.Sprintf("  ⚠ %s, enter to retry", msg)
 		if selected {
 			return styles.TableSelected.Render(label)
 		}

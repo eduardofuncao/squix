@@ -2,7 +2,6 @@ package table
 
 import (
 	"fmt"
-	"os"
 	"regexp"
 	"strings"
 	"time"
@@ -21,61 +20,18 @@ func (m Model) updateCell() (tea.Model, tea.Cmd) {
 	}
 
 	updateStmt := m.buildUpdateStatement()
-	editorCmd := editor.GetEditorCommand()
 
-	tmpFile, err := os.CreateTemp("", "squix-update-*.sql")
-	if err != nil {
-		return m, nil
-	}
-	tmpPath := tmpFile.Name()
-
-	if _, err := tmpFile.Write([]byte(updateStmt)); err != nil {
-		tmpFile.Close()
-		os.Remove(tmpPath)
-		return m, nil
-	}
-	tmpFile.Close()
-
-	// Get file modification time before editor
-	beforeModTime, err := os.Stat(tmpPath)
-	if err != nil {
-		os.Remove(tmpPath)
-		return m, nil
-	}
-
-	cmd := editor.BuildCommand(editorCmd, tmpPath, updateStmt, editor.CursorAtUpdateValue)
-
-	return m, tea.ExecProcess(cmd, func(err error) tea.Msg {
-		// Check if file was modified
-		afterModTime, statErr := os.Stat(tmpPath)
-		if statErr != nil {
-			os.Remove(tmpPath)
-			return nil
-		}
-
-		// If file wasn't modified, user cancelled (exited without saving)
-		if afterModTime.ModTime().Equal(beforeModTime.ModTime()) || afterModTime.ModTime().Before(beforeModTime.ModTime()) {
-			os.Remove(tmpPath)
-			// Return a message that will show "cancelled" status
-			return editorCompleteMsg{
-				sql:       "",
-				colIndex:  m.selectedCol,
-				cancelled: true,
+	return m.launchEditor(updateStmt, "squix-update-*.sql", editor.CursorAtUpdateValue, true, false,
+		func(sql string, cancelled bool, err error) tea.Msg {
+			if err != nil {
+				return nil
 			}
-		}
-
-		editedSQL, readErr := os.ReadFile(tmpPath)
-		os.Remove(tmpPath)
-
-		if err != nil || readErr != nil {
-			return nil
-		}
-		return editorCompleteMsg{
-			sql:       string(editedSQL),
-			colIndex:  m.selectedCol,
-			cancelled: false,
-		}
-	})
+			return editorCompleteMsg{
+				sql:       sql,
+				colIndex:  m.selectedCol,
+				cancelled: cancelled,
+			}
+		})
 }
 
 type editorCompleteMsg struct {

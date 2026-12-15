@@ -3,7 +3,6 @@ package db
 import (
 	"database/sql"
 	"fmt"
-	"log"
 )
 
 func FormatTableData(rows *sql.Rows) (columns []string, data [][]string, err error) {
@@ -14,13 +13,13 @@ func FormatTableData(rows *sql.Rows) (columns []string, data [][]string, err err
 func FormatTableDataWithTypes(rows *sql.Rows) (columns []string, columnTypes []string, data [][]string, err error) {
 	columns, err = rows.Columns()
 	if err != nil {
-		log.Fatalf("Error getting columns: %v", err)
+		panic(fmt.Sprintf("Error getting columns: %v", err))
 	}
 
 	// Get column types from the result set
 	columnTypeObjects, err := rows.ColumnTypes()
 	if err != nil {
-		log.Fatalf("Error getting column types: %v", err)
+		panic(fmt.Sprintf("Error getting column types: %v", err))
 	}
 
 	columnTypes = make([]string, len(columns))
@@ -36,7 +35,7 @@ func FormatTableDataWithTypes(rows *sql.Rows) (columns []string, columnTypes []s
 	for rows.Next() {
 		err = rows.Scan(valuePtrs...)
 		if err != nil {
-			log.Fatalf("Error scanning row: %v", err)
+			panic(fmt.Sprintf("Error scanning row: %v", err))
 		}
 		rowData := make([]string, len(columns))
 		for i, val := range values {
@@ -55,7 +54,7 @@ func FormatTableDataWithTypes(rows *sql.Rows) (columns []string, columnTypes []s
 	}
 
 	if err = rows.Err(); err != nil {
-		log.Fatalf("Error during iteration: %v", err)
+		panic(fmt.Sprintf("Error during iteration: %v", err))
 	}
 	return columns, columnTypes, data, nil
 }

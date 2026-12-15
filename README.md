@@ -290,7 +290,7 @@ See [Shell Completion](docs/completion.md)
 
 Row limits, column widths, color schemes (`dracula`, `gruvbox`, `catppuccin-mocha`, etc.) and UI visibility options can be set through the config file at `~/.config/squix/config.yaml`.
 
-Connections named `{service}:{env}` (e.g. `ecommerce:dev`, `ecommerce:prod`) share one saved-query library — add a query once, run it on any sibling environment. See [Shared query libraries](docs/configuration.md#shared-query-libraries).
+Connections named `{service}:{env}` (e.g. `ecommerce:dev`, `ecommerce:prod`) share one saved-query library, add a query once, run it on any sibling environment. See [Shared query libraries](docs/configuration.md#shared-query-libraries).
 
 See [Configuration](docs/configuration.md)
 
@@ -324,7 +324,7 @@ Squix ships a `SKILL.md` file in the repo root, a simple reference for AI
 coding agents (Claude Code, Copilot, etc.) to use squix non-interactively. It
 covers safe commands, format flags, parameterized queries, and which commands
 to avoid (TUI/editor). Point your agent at it if you want it to run SQL queries
-as part of your workflow.
+as part of your workflow. Run `squix skill` in any directory to create this file there.
 
 ---
 

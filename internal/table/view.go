@@ -12,6 +12,10 @@ import (
 )
 
 func (m Model) View() tea.View {
+	if m.editorSession != nil {
+		return m.editorSession.View()
+	}
+
 	if m.width == 0 {
 		return tea.NewView("Loading...")
 	}

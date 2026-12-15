@@ -7,9 +7,11 @@ import (
 	"database/sql"
 	"fmt"
 	"strings"
-
-	_ "modernc.org/sqlite"
 )
+
+// The driver itself is registered as "sqlite" by a build-specific file:
+// sqlite_native.go (modernc) on native builds, the JS bridge driver in
+// cmd/squix/sqlite_js.go on js/wasm (modernc does not target js/wasm).
 
 func init() {
 	registerDriver(func(name, connStr string) (DatabaseConnection, error) {

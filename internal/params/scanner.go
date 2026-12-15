@@ -44,7 +44,7 @@ func findSafeParamMatches(sql string) []paramMatch {
 			continue
 		}
 
-		// :: postgres cast — skip both colons and the type name
+		// :: postgres cast, skip both colons and the type name
 		if ch == ':' && i+1 < n && sql[i+1] == ':' {
 			i += 2
 			for i < n && isIdentChar(sql[i]) {

@@ -18,14 +18,17 @@ const { title, description } = Astro.props;
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
     <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
-    <link rel="icon" href="https://fav.farm/🐿️" />
+    <link rel="icon" type="image/png" href="/logo-diamond.png" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Squix" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
+    <meta property="og:image" content={new URL("/og.png", Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={new URL("/og.png", Astro.site)} />
     <meta name="title" content={title} />
-    <title>{title}</title>
+    <title>Squix</title>
   </head>
   <body
     class="flex flex-col w-full max-w-6xl mx-auto items-center gap-8 sm:gap-12 px-6 lg:px-8 min-h-dvh"

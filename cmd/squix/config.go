@@ -3,8 +3,6 @@ package main
 import (
 	"fmt"
 	"log"
-	"os"
-	"os/exec"
 
 	"github.com/eduardofuncao/squix/internal/config"
 	"github.com/eduardofuncao/squix/internal/editor"
@@ -12,18 +10,13 @@ import (
 )
 
 func (a *App) handleConfig() {
-	editorCmd, err := editor.CheckEditor()
-	if err != nil {
-		log.Fatal(err)
+	if _, err := editor.CheckEditor(); err != nil {
+		printError("%v", err)
 	}
 
 	// Open config file in editor
-	cmd := exec.Command(editorCmd, config.CfgFile)
-	cmd.Stdin = os.Stdin
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	if err := cmd.Run(); err != nil {
-		log.Fatalf("Failed to open editor: %v", err)
+	if err := editor.EditFile(config.CfgFile); err != nil {
+		printError("Failed to open editor: %v", err)
 	}
 
 	newConfig, err := config.LoadConfig(config.CfgFile)

@@ -1,11 +1,17 @@
-# Features
+---
+title: Feature Overview
+description: Feature guide with examples for the Squix CLI.
+order: 1
+---
+
+# Feature Overview
 
 ## Query Management
 
 Save, organize, and execute your SQL queries with ease.
 
 ```bash
-# Add queries with auto-incrementing IDs
+# Add queries (each gets a positional numeric ID)
 squix add daily_report "SELECT * FROM sales WHERE date = CURRENT_DATE"
 squix add user_count "SELECT COUNT(*) FROM users"
 squix add employees "SELECT TOP 10 * FROM employees ORDER BY last_name"
@@ -38,7 +44,7 @@ squix run 2
 squix run emp_by_salary --edit
 ```
 
-> **Shared libraries:** Connections named `{service}:{env}` (e.g. `ecommerce:dev`, `ecommerce:prod`) share one query library — a query added on one is visible on the others. See [Shared query libraries](configuration.md#shared-query-libraries).
+> **Shared libraries:** Connections named `{service}:{env}` (e.g. `ecommerce:dev`, `ecommerce:prod`) share one query library, a query added on one is visible on the others. See [Shared query libraries](configuration.md#shared-query-libraries).
 
 <img width="1188" height="714" alt="image" src="https://github.com/user-attachments/assets/016c7a61-ace4-49cc-9375-564ee6089899" />
 
@@ -135,7 +141,7 @@ squix run
 squix run --last
 
 # Edit all queries at once
-squix edit queries
+squix edit
 
 # Edit a specific query
 squix edit recent_users
@@ -196,3 +202,9 @@ make build-minimal  # minimal (-tags "noduckdb,nosnowflake,noracle,noclickhouse,
 ```
 
 Or via Nix flakes: `squix.packages.<system>.default` / `.lite` / `.minimal`. Release pages carry all three per platform (`squix-<os>-<arch>`, `squix-lite-<os>-<arch>`, `squix-minimal-<os>-<arch>`); the Homebrew formula and nixpkgs package track the full build.
+
+## For Robots
+
+Squix ships a `SKILL.md` file in the repo root, a simple reference for AI coding agents (Claude Code, Copilot, etc.) to use squix non-interactively. It covers safe commands, format flags, parameterized queries, and which commands to avoid (TUI/editor). Point your agent at it if you want it to run SQL queries as part of your workflow. Run `squix skill` in any directory to create this file there.
+
+[Read SKILL.md on GitHub](https://github.com/eduardofuncao/squix/blob/main/SKILL.md)

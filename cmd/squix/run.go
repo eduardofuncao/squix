@@ -215,12 +215,12 @@ func (a *App) createNewQueryOrEdit() db.Query {
 	}
 
 	if cancelled {
-		// Exited without saving — leave recovery state untouched for next time.
+		// Exited without saving, leave recovery state untouched for next time.
 		printError("Cancelled")
 	}
 
 	if editedSQL == "" {
-		// User cleared the buffer — reset recovery state.
+		// User cleared the buffer, reset recovery state.
 		if cerr := config.ClearLastQuery(); cerr != nil {
 			fmt.Fprintf(os.Stderr, "warning: could not clear last-query: %v\n", cerr)
 		}
@@ -236,7 +236,7 @@ func (a *App) editQueryOrExit(query db.Query) db.Query {
 		printError("Error opening editor: %v", err)
 	}
 	if cancelled {
-		// No edits — run the original query as-is.
+		// No edits, run the original query as-is.
 		return query
 	}
 	query.SQL = editedSQL
