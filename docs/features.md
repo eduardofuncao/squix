@@ -205,6 +205,6 @@ Or via Nix flakes: `squix.packages.<system>.default` / `.lite` / `.minimal`. Rel
 
 ## For Robots
 
-Squix ships a `SKILL.md` file in the repo root, a simple reference for AI coding agents (Claude Code, Copilot, etc.) to use squix non-interactively. It covers safe commands, format flags, parameterized queries, and which commands to avoid (TUI/editor). Point your agent at it if you want it to run SQL queries as part of your workflow.
+Squix ships a `SKILL.md` file in the repo root, a simple reference for AI coding agents (Claude Code, Copilot, etc.) to use squix non-interactively. It covers safe commands, format flags, parameterized queries, and which commands to avoid (TUI/editor). Point your agent at it if you want it to run SQL queries as part of your workflow. Run `squix skill` in any directory to create this file there.
 
 [Read SKILL.md on GitHub](https://github.com/eduardofuncao/squix/blob/main/SKILL.md)

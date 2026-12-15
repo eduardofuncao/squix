@@ -61,5 +61,6 @@ order: 2
 | `edit <name\|id>` | Edit a single named query | `squix edit 3` |
 | `remove --connection <name>` | Remove a db connection (short: `-c`) | `squix remove --connection dev4` |
 | `completion <bash\|zsh\|fish>` | Print shell completion script to stdout | `squix completion bash` |
+| `skill [path] [--force]` | Write SKILL.md for AI coding agents into the current directory | `squix skill` |
 | `help [command]` | Show help information | `squix help run` |
 

@@ -23,6 +23,10 @@ SQLite database (`./example.db` by default, refused overwrite without
 `--force`) with employees, departments and timesheets tables. Prefer it for
 testing over real databases.
 
+This file ships in the repo root. Run `squix skill` in any project directory
+to drop a copy there for your coding agent (refuses to overwrite without
+`--force`).
+
 ## Critical Rules
 
 1. **Always use `-f` with `squix run`**, including mutations. Without it, SELECT results open an interactive TUI; with it, SELECT output goes to stdout and non-SELECT confirmation goes to stderr only (without `-f`, success plus highlighted SQL pollutes stdout)
