@@ -9,9 +9,8 @@ const items: { id: string; title: string; blurb: string }[] = [
   ...tracks.map((t) => ({ id: t.id, title: t.title, blurb: t.blurb })),
   { id: "", title: "Free play", blurb: "No guidance, just a terminal with squix. Test stuff at your own pace" },
 ];
-// Solid fills for the stacked pile: shades of yellow, except Free play
-// (last card) which uses a muted tint of the accent green. Alpha tints
-// would ghost through each other, so all fills are opaque.
+// Opaque fills (alpha tints ghost through overlapping cards); Free play
+// uses the muted accent, the rest yellow shades.
 const stackColors = ["bg-[#f9ecc0]", "bg-[#f3e2a0]", "bg-[#ecd28a]", "bg-[#f9ecc0]", "bg-[#f3e2a0]", "bg-[#7feed0]"];
 const num = (i: number) => String(i + 1).padStart(2, "0");
 
@@ -258,8 +257,7 @@ const features = [
     });
   });
 
-  // Stacked pile (learn section): tell the fan which card is hovered so
-  // neighbors nudge away from it (Hearthstone-style hand fan).
+  // Stacked pile: track the hovered card so neighbors nudge away.
   const stackPile = document.querySelector<HTMLElement>(".stack-pile");
   const stackCards = [...(stackPile?.querySelectorAll<HTMLElement>(".stack-card") ?? [])];
   let hoverIdx = -1;
@@ -268,15 +266,10 @@ const features = [
     stackPile?.style.setProperty("--hover-i", String(i));
     stackCards.forEach((c, j) => c.classList.toggle("is-hovered", j === i));
   }
-  // Track by nearest slot center, not hit-testing: the popped card covers
-  // its neighbors, so moving toward a covered neighbor must switch the
-  // popped card as soon as the cursor crosses that card's slot center
-  // (Hearthstone-style), without leaving the pile first.
-  // Slot centers are computed analytically from the pile box, NOT from the
-  // cards' live rects: hover transforms animate the rects, and reading
-  // them fed back into selection (jitter when entering from below).
-  // A 12px hysteresis dead zone around the current slot prevents flip-flop
-  // when the cursor rests near a midpoint between two slots.
+  // Track by nearest slot center, not hit-testing: moving toward a covered
+  // neighbor switches as the cursor crosses its slot center. Centers are
+  // analytic (live rects feed back during animation); 12px hysteresis
+  // prevents flip-flop at midpoints.
   const fanQuery = window.matchMedia("(min-width: 640px)");
   function slotCenter(j: number, pileRect: DOMRect) {
     const mid = pileRect.left + pileRect.width / 2;
@@ -304,12 +297,8 @@ const features = [
   // No mouseleave handler on purpose: the last hovered card stays in front
   // (z-order via .is-hovered) until another card takes over.
 
-  // On mobile (<640px) the pile becomes a swipe carousel (see CSS):
-  // cards are full-size and non-overlapping, so a plain tap opens the
-  // track directly and no selection step is needed. The centered card
-  // pops up (lift + scale, like the desktop hover) while side cards
-  // tilt and shrink away, fanning out as you scroll. Driven by scroll
-  // position from layout offsets (offsetLeft), never transformed rects.
+  // Mobile carousel: centered card pops like the desktop hover, side
+  // cards tilt away. Driven by scroll position via layout offsets.
   const carouselQuery = window.matchMedia("(max-width: 639px)");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   function updateCarouselFan() {
@@ -355,18 +344,14 @@ const features = [
     transform: translate(calc(-50% + var(--i) * 22px), calc(var(--i) * 16px)) rotate(calc(var(--i) * 2deg - 5deg));
     transform-origin: 50% 130%;
     transition: transform 0.38s cubic-bezier(0.34, 1.35, 0.64, 1);
-    /* Card 01 (First steps) sits on top of the resting pile. */
     z-index: calc(10 - var(--i));
   }
   .stack-pile:hover .stack-card,
   .stack-pile:focus-within .stack-card {
     transform: translate(calc(-50% + var(--i) * 34px), calc(var(--i) * 26px)) rotate(calc(var(--i) * 1.2deg - 3deg));
   }
-  /* Invisible hit area around the whole fan: below the pile and past the
-     first/last cards. Entering from under or from the sides selects a
-     card before the cursor reaches it, and a lifted edge card cannot
-     escape the hover range and drop back (oscillation). z-index 0 keeps
-     it under every card (cards sit at z>=5), so card clicks stay intact. */
+  /* Hit area extends past the fan edges and below so edge cards cannot
+     escape hover range and oscillate. z-index 0 keeps it under cards. */
   .stack-hit {
     position: absolute;
     left: 50%;
@@ -430,7 +415,6 @@ const features = [
       flex: 0 0 auto;
       width: min(54vw, 230px);
       height: 224px;
-      /* Scroll-driven fan transforms are set inline by JS. */
       transform: none;
       transform-origin: 50% 115%;
       scroll-snap-align: center;

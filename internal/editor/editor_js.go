@@ -8,9 +8,8 @@ import (
 	"github.com/eduardofuncao/squix/internal/tuiio"
 )
 
-// The js/wasm build has no external $EDITOR to exec. Editing happens in
-// the in-terminal Session editor (session.go) over the same BubbleTea
-// input/output as every other TUI in squix.
+// The js/wasm build has no external $EDITOR: editing uses the in-terminal
+// Session editor over the same BubbleTea I/O as every other TUI.
 
 // GetEditorCommand returns the pseudo-editor name shown in help text.
 func GetEditorCommand() string { return "squix-editor" }
@@ -18,7 +17,6 @@ func GetEditorCommand() string { return "squix-editor" }
 // CheckEditor always succeeds in the browser build.
 func CheckEditor() (string, error) { return GetEditorCommand(), nil }
 
-// runSession runs a standalone editor session and returns it.
 func runSession(content string, hint CursorHint, readOnly bool, title string) (*Session, error) {
 	s := NewSession(content, hint, readOnly, title)
 	if w, h := tuiio.Size(); w > 0 && h > 0 {

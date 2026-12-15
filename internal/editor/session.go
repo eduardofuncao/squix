@@ -11,19 +11,16 @@ import (
 	"github.com/eduardofuncao/squix/internal/parser"
 )
 
-// Session is a minimal in-terminal text editor. It is the editor for
-// js/wasm builds (where no external $EDITOR can run): the user edits the
-// buffer with arrows/home/end/pgup/pgdn, `ctrl+s` saves, `esc` cancels.
-// The same model also runs standalone (see EditFile in the js build).
-// Native builds never instantiate it; they keep exec-ing $EDITOR.
+// Session is the in-terminal editor for js/wasm builds (no external
+// $EDITOR can run there); native builds exec $EDITOR instead.
 type Session struct {
 	Title    string
 	ReadOnly bool
 
 	lines  [][]rune
-	row    int // cursor row
+	row    int
 	col    int // cursor column, in runes
-	top    int // first visible row
+	top    int
 	width  int
 	height int
 
@@ -47,7 +44,6 @@ func NewSession(content string, hint CursorHint, readOnly bool, title string) *S
 	return s
 }
 
-// Content returns the edited text.
 func (s *Session) Content() string {
 	parts := make([]string, len(s.lines))
 	for i, l := range s.lines {
@@ -66,7 +62,6 @@ func (s *Session) SetSize(w, h int) { s.width, s.height = w, h }
 // Saved reports whether the user saved (false = cancelled / read-only).
 func (s *Session) Saved() bool { return s.saved }
 
-// Init implements tea.Model.
 func (s *Session) Init() tea.Cmd { return nil }
 
 func (s *Session) clampCol() {
@@ -84,7 +79,6 @@ func (s *Session) clampCol() {
 	}
 }
 
-// Update implements tea.Model.
 func (s *Session) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
@@ -238,7 +232,6 @@ var (
 	sessionCursorStyle = lipgloss.NewStyle().Reverse(true)
 )
 
-// View implements tea.Model.
 func (s *Session) View() tea.View {
 	title := s.Title
 	if title == "" {

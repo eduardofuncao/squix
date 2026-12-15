@@ -1,22 +1,14 @@
-// Guided learning tracks for the live squix terminal.
-//
-// Each step is matched against engine events (commands run at the prompt,
-// keys inside TUI programs) and, where it matters, the actual SQLite
-// database state, so steps like "update a cell" complete only when the
-// row really changed. `showMe` tokens are typed into the terminal for
-// the user: {text} is sent verbatim, {key} is a named key.
+// Guided learning tracks for the live squix terminal. Steps match engine
+// events and, where it matters, actual SQLite state. `showMe` tokens are
+// typed into the terminal: {text} verbatim, {key} a named key.
 
 export interface StepCtx {
-  /** Last event fields (command or key). */
   args?: string[];
   code?: number;
   key?: string;
   kind?: string;
-  /** Keys since step start, as "kind:key" (e.g. "table:j"). */
   keys: string[];
-  /** Single-character keys typed since step start, concatenated. */
   typed: string;
-  /** Run a read query against the demo database; returns rows. */
   db(sql: string): unknown[][];
 }
 
@@ -26,7 +18,6 @@ export interface Step {
   id: string;
   title: string;
   body: string;
-  /** The command this step practices, shown as a chip. */
   cmd?: string;
   done: (ctx: StepCtx) => boolean;
   showMe?: Token[];

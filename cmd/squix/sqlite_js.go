@@ -12,21 +12,14 @@ import (
 	"time"
 )
 
-// This file registers the "sqlite" database/sql driver for the browser
-// build. modernc.org/sqlite has no js/wasm target, so instead of linking
-// SQLite into the Go program, each statement is forwarded synchronously
-// to a real SQLite engine running in the page (window.__squixDB, backed
-// by sql.js, the canonical SQLite C amalgamation compiled to WASM).
-// Squix's SQLiteConnection code is untouched: it opens "sqlite" by name
-// exactly as on native builds, one JS Database per DSN path.
+// Registers the "sqlite" driver for the browser build by forwarding each
+// statement to sql.js in the page (modernc.org/sqlite has no wasm target).
+// SQLiteConnection code is untouched: it opens "sqlite" by name as native.
 //
 // JS contract (window.__squixDB):
 //
-//	query(path, sql, params) -> {columns: string[], types: string[], rows: any[][]}
-//	exec(path, sql, params)  -> {changes: number, lastInsertRowid: number}
-//
-// params are JSON-ish values (string | number | null). Values coming
-// back are string | number | null | Uint8Array.
+//	query(path, sql, params) -> {columns, types, rows}
+//	exec(path, sql, params)  -> {changes, lastInsertRowid}
 
 func init() {
 	sql.Register("sqlite", &bridgeDriver{})
@@ -57,13 +50,11 @@ func (c *bridgeConn) BeginTx(ctx context.Context, opts driver.TxOptions) (driver
 	return c.Begin()
 }
 
-// Ping implements driver.Pinger.
 func (c *bridgeConn) Ping(ctx context.Context) error {
 	_, err := c.queryJS("SELECT 1", nil)
 	return err
 }
 
-// ExecContext implements driver.ExecerContext.
 func (c *bridgeConn) ExecContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Result, error) {
 	vals := make([]driver.Value, len(args))
 	for i, a := range args {
@@ -72,7 +63,6 @@ func (c *bridgeConn) ExecContext(ctx context.Context, query string, args []drive
 	return c.execJS(query, vals)
 }
 
-// QueryContext implements driver.QueryerContext.
 func (c *bridgeConn) QueryContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Rows, error) {
 	vals := make([]driver.Value, len(args))
 	for i, a := range args {
@@ -122,7 +112,6 @@ func (r *bridgeRows) Columns() []string { return r.columns }
 
 func (r *bridgeRows) Close() error { return nil }
 
-// ColumnTypeDatabaseTypeName implements driver.RowsColumnTypeDatabaseTypeName.
 func (r *bridgeRows) ColumnTypeDatabaseTypeName(index int) string {
 	if index >= 0 && index < len(r.types) {
 		return r.types[index]
@@ -138,8 +127,6 @@ func (r *bridgeRows) Next(dest []driver.Value) error {
 	r.pos++
 	return nil
 }
-
-// --- JS bridge plumbing ---
 
 func (c *bridgeConn) dbObject() (js.Value, error) {
 	db := js.Global().Get("__squixDB")
@@ -166,8 +153,7 @@ func callJS(this js.Value, fn js.Value, args ...js.Value) (out js.Value, err err
 	for i, a := range args {
 		anyArgs[i] = a
 	}
-	// Invoke calls the function value; `this` binding is unused because
-	// the page-side handlers are closures, not methods relying on this.
+	// Page handlers are closures; the `this` binding is unused.
 	out = fn.Invoke(anyArgs...)
 	return out, nil
 }

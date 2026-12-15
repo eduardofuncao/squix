@@ -1,9 +1,4 @@
-// Browser smoke test: drives the real website in headless Chromium over
-// the DevTools protocol (no puppeteer dependency).
-//
-//   node cmd/squix-wasm/smoke.mjs            (Node engine smoke)
-//   node cmd/squix-wasm/browser-smoke.mjs     (this file, needs preview server)
-//
+// Browser smoke test: drives the real website in headless Chromium over CDP.
 // Usage: PREVIEW_URL=http://127.0.0.1:4321 node cmd/squix-wasm/browser-smoke.mjs [screenshotPath]
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -20,7 +15,6 @@ const check = (label, cond) => {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// --- launch chromium -----------------------------------------------------
 const userData = fs.mkdtempSync(path.join(os.tmpdir(), "squix-chrome-"));
 const port = 9223;
 const chrome = spawn(
@@ -95,7 +89,6 @@ async function waitFor(label, fn, timeout = 45000) {
   return false;
 }
 
-// --- drive the page --------------------------------------------------------
 await send("Page.enable");
 await send("Runtime.enable");
 await send("Page.navigate", { url: `${url}?track=first-steps` });

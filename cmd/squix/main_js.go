@@ -2,16 +2,8 @@
 
 package main
 
-// Browser entry point: squix-wasm runs the real squix commands in a tab.
-//
-// The page owns the terminal emulator (xterm.js) and SQLite (see
-// sqlite_js.go for the driver bridge); this file owns everything squix:
-// a prompt loop over the tuiio input pipe, one App.Run per line with
-// os.Args swapped (exactly like separate CLI invocations), BubbleTea
-// programs wired to the page through internal/tuiio, and an event sink
-// (command results + TUI keys) the learn page matches tutorial steps on.
-//
-// Native builds use main.go instead; both share all command handlers.
+// Browser entry point: runs real squix commands in a tab, one App.Run
+// per prompt line. Native builds use main.go; both share all handlers.
 
 import (
 	"fmt"
@@ -27,8 +19,7 @@ import (
 
 var inputPipe = tuiio.NewPipe()
 
-// narrowClient is set by the host page when the terminal viewport is
-// small or coarse-pointer (phones), where TUI navigation is fiddly.
+// narrowClient: host page sets this on small/coarse-pointer viewports.
 var narrowClient bool
 
 // jsWriter forwards BubbleTea output bytes to the page terminal.
@@ -171,16 +162,13 @@ func promptLoop() {
 	}
 	styles.InitScheme(cfg.ColorScheme, cfg.CustomColorScheme)
 
-	// Blank terminal on open: auto-run the example `squix init` so visitors
-	// immediately see a connection being made. Guidance lives in the page
-	// sidebar, not a banner.
+	// Blank terminal on open: auto-run example init so visitors see a connection made.
 	initArgs := []string{"init", "example", "sqlite", "example.db"}
 	code := runCommand(initArgs)
 	fmt.Fprint(os.Stdout, "\r\n")
 	emitEvent(map[string]any{"type": "command", "args": initArgs, "code": code})
 
-	// Narrow terminal (phones): keyboard-driven TUIs are fiddly there.
-	// Point at the Show me button and a real keyboard, right in the terminal.
+	// Narrow terminal: point at Show me and a real keyboard.
 	if cols, _ := tuiio.Size(); narrowClient || (cols > 0 && cols < 70) {
 		fmt.Fprintln(os.Stdout, styles.Faint.Render("tip: navigating TUIs (hjkl, q, /) is much easier"))
 		fmt.Fprintln(os.Stdout, styles.Faint.Render("with a physical keyboard. In guided tracks, use"))

@@ -1,8 +1,6 @@
-// Boots the squix-wasm engine: installs the memfs + SQLite bridge,
-// fetches and compiles squix.wasm, wire stdio/events to the page
-// terminal, and hands back a tiny input/resize API. Lazily called on
-// first expand (and preloaded on hover): the wasm is ~2.7 MB gzipped,
-// so the hero stays instant until the visitor asks for the real thing.
+// Boots the squix-wasm engine (memfs + SQLite bridge, stdio to the page
+// terminal). Lazily started on first expand, preloaded on hover: the
+// ~2.7 MB gzipped wasm would slow the hero if loaded eagerly.
 import { installMemfs } from "./memfs";
 import { initDBBridge, GUEST_HOME } from "./db";
 
@@ -98,11 +96,8 @@ function fetchManifest(): Promise<Manifest> {
   return manifestPromise;
 }
 
-// Download + decompress the squix WASM. Some static servers (astro
-// preview/sirv) send .gz with Content-Encoding: gzip, so fetch hands us
-// raw wasm; nginx serves the gzipped bytes as-is. Branch on the gzip
-// magic instead of assuming either. Always resolves to RAW wasm bytes,
-// whichever path (preload or boot) started the download.
+// Some servers send .gz already decoded (Content-Encoding), others raw;
+// branch on the gzip magic. Always resolves to raw wasm bytes.
 async function loadWasm(
   manifest: Manifest,
   opts?: { onProgress: (frac: number, label: string) => void },
@@ -185,7 +180,6 @@ async function boot(opts: BootOptions): Promise<EngineHandle> {
   const mapNL = mapNewlinesMarkov();
   const write = (bytes: Uint8Array) => opts.write(mapNL(bytes));
 
-  // Filesystem + seed config, before Go starts.
   const memfs = installMemfs((_fd, bytes) => write(bytes));
   memfs.seedFile(`${GUEST_HOME}/.config/squix/config.yaml`, SEED_CONFIG);
   memfs.seedFile(`${GUEST_HOME}/.config/squix/queries/example.sql`, SEED_QUERIES);
@@ -213,7 +207,6 @@ async function boot(opts: BootOptions): Promise<EngineHandle> {
   opts.onProgress(0.75, "compiling squix");
   const module = await WebAssembly.compile(rawBytes);
 
-  // Bridge globals the Go program calls into.
   g.__squixOut = write;
   g.__squixEvent = (ev) => opts.onEvent(ev);
   g.__squixClipboard = async (text: string) => {

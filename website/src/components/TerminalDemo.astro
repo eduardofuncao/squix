@@ -397,7 +397,7 @@ ${dim("example.db ready to explore")}`,
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, reducedMotion ? 0 : ms));
 
-  // ---------- autoplay (pre-click canned replay) ----------
+  // autoplay (pre-click canned replay)
   let autoplayTimers: number[] = [];
   let autoplayRunning = false;
   // Commands render empty (text lives in <noscript> for the no-JS
@@ -467,7 +467,7 @@ ${dim("example.db ready to explore")}`,
     }
   }
 
-  // ---------- engine boot ----------
+  // engine boot
   let term: Terminal | null = null;
   let fit: FitAddon | null = null;
   let engine: EngineHandle | null = null;
@@ -623,7 +623,7 @@ ${dim("example.db ready to explore")}`,
   if (trackNavbar) new ResizeObserver(fitMobileSlot).observe(trackNavbar);
   window.addEventListener("resize", fitMobileSlot);
 
-  // ---------- FLIP zoom ----------
+  // FLIP zoom
   function flipMove(targetSlot: HTMLElement, fromRect: DOMRect): Promise<void> {
     return new Promise((resolve) => {
       const parent = windowEl.parentElement;
@@ -754,7 +754,7 @@ ${dim("example.db ready to explore")}`,
   windowEl.addEventListener("mouseenter", preloadEngine);
   windowEl.addEventListener("focus", preloadEngine, { once: true });
 
-  // ---------- learn engine ----------
+  // learn engine
   const stepTitle = $("#step-title")!;
   const stepBody = $("#step-body")!;
   const stepCmd = $("#step-cmd") as HTMLElement;
@@ -1109,7 +1109,7 @@ ${dim("example.db ready to explore")}`,
   markPicker();
   renderStep();
 
-  // ---------- init autoplay ----------
+  // init autoplay
   if (reducedMotion) {
     stopAutoplay(true);
   } else {

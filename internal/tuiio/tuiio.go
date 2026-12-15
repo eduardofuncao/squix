@@ -1,9 +1,6 @@
-// Package tuiio holds the process-wide terminal input/output used by
-// BubbleTea programs in squix. Native builds leave both nil and BubbleTea
-// falls back to os.Stdin/os.Stdout exactly as before. The browser (js/wasm)
-// build installs a byte pipe fed by the page and a writer that forwards
-// rendered frames to the page's terminal emulator, so the same TUI models
-// run unchanged in a browser tab.
+// Package tuiio holds the process-wide terminal I/O used by BubbleTea
+// programs. Native builds leave both nil (os.Stdin/os.Stdout); the browser
+// build installs a page-fed pipe and a writer forwarding to xterm.js.
 package tuiio
 
 import (
@@ -14,25 +11,18 @@ import (
 	"github.com/charmbracelet/colorprofile"
 )
 
-// Input is the master feed of terminal bytes from the page (js/wasm
-// build). A single dispatcher goroutine (StartDispatcher) is the only
-// reader of Input; it routes bytes one at a time to the currently
-// registered sink Pipe (the prompt, a BubbleTea program, or the REPL
-// line reader). This matters because BubbleTea's input goroutine can
-// outlive its program: with two readers on one pipe, a dead program's
-// goroutine would steal bytes meant for the next prompt. Nil on native
-// builds, where BubbleTea uses os.Stdin directly.
+// Input is the page-fed byte pipe (nil on native). One dispatcher
+// goroutine routes bytes to the active sink; a single reader matters
+// because a dead BubbleTea program's goroutine could otherwise steal
+// bytes meant for the next prompt.
 var Input io.Reader
 
 // Output is where BubbleTea programs render. Nil means "use os.Stdout".
 var Output io.Writer
 
 // ExitPanic unwinds a command that wants to terminate the process.
-// Native main recovers it and calls os.Exit(code). The browser (js/wasm)
-// entry point recovers it per command and returns to its prompt, so one
-// squix invocation (or one failed update inside the table TUI) can never
-// kill the page session. printError helpers panic with it instead of
-// calling os.Exit directly.
+// Native main recovers it and calls os.Exit(code); the browser entry
+// recovers it per command so one failure cannot kill the page session.
 type ExitPanic struct{ Code int }
 
 // ExitNow terminates the current command with the given exit code.

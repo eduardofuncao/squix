@@ -1,9 +1,6 @@
-// SQLite engine bridge for the squix-wasm driver (see cmd/squix/sqlite_js.go).
-//
-// Real SQLite (the canonical C amalgamation via sql.js) runs in the page;
-// the Go side forwards every statement here synchronously. One Database
-// per DSN path, normalized so config's relative "example.db" and
-// `squix example`'s absolute path land on the same instance.
+// SQLite bridge for the squix-wasm driver (see cmd/squix/sqlite_js.go).
+// One sql.js Database per DSN path, normalized so relative and absolute
+// spellings of example.db land on the same instance.
 import initSqlJs from "sql.js";
 import wasmUrl from "sql.js/dist/sql-wasm.wasm?url";
 
@@ -109,14 +106,11 @@ export function bridgeExec(
   }
 }
 
-/** Run a read query against a bridge DB (learn-track verification). */
 export function queryDb(path: string, sql: string): unknown[][] {
   return bridgeQuery(path, sql).rows;
 }
 
-/** Initialize sql.js, install window.__squixDB for the Go driver, and
- *  optionally seed the example database (the `squix example` office DB)
- *  so every track works from a cold start. */
+/** Initialize sql.js, install window.__squixDB, optionally seed the example DB. */
 export async function initDBBridge(seedSql = ""): Promise<void> {
   SQL = await initSqlJs({ locateFile: () => wasmUrl });
   (globalThis as Record<string, unknown>).__squixDB = {

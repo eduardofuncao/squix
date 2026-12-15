@@ -13,12 +13,9 @@ import (
 	"github.com/eduardofuncao/squix/internal/tuiio"
 )
 
-// pipeLineReader is the js/wasm lineReader: it reads bytes one at a time
-// from its own sink pipe (registered with tuiio's dispatcher, so bytes
-// are never stolen by a BubbleTea program's input goroutine) and echoes
-// them to stdout itself. No buffering: bytes typed ahead for a TUI
-// launched from the REPL stay in the pipe for that program. Supports
-// enter, backspace, ctrl+c/ctrl+d, and up/down history recall.
+// pipeLineReader reads bytes from its own tuiio sink pipe (never stolen
+// by a BubbleTea goroutine) and echoes to stdout. Bytes typed ahead for
+// a TUI launched from the REPL stay in the pipe for that program.
 type pipeLineReader struct {
 	src     *tuiio.Pipe
 	restore func()
@@ -83,7 +80,6 @@ func (r *pipeLineReader) Readline() (string, error) {
 			if b < 0x20 {
 				continue
 			}
-			// Reassemble one UTF-8 rune (b is the first byte).
 			buf := []byte{b}
 			for !utf8.FullRune(buf) {
 				nb, err := r.readByte()
@@ -99,9 +95,7 @@ func (r *pipeLineReader) Readline() (string, error) {
 	}
 }
 
-// complete handles Tab at the prompt: completes the current word from
-// commands, saved queries, connections, or flags (same sources as
-// `squix completion`), listing candidates when the prefix is ambiguous.
+// complete handles Tab completion from the same sources as squix completion.
 func (r *pipeLineReader) complete(line []rune) []rune {
 	text := string(line)
 	if !strings.ContainsAny(text, " \t") {
@@ -201,7 +195,6 @@ func (r *pipeLineReader) readByte() (byte, error) {
 // handleEscape consumes a CSI sequence after ESC and applies history
 // navigation for up/down. Returns the (possibly replaced) line.
 func (r *pipeLineReader) handleEscape(line []rune) ([]rune, bool) {
-	// Only CSI: ESC [ ... final
 	b, err := r.readByte()
 	if err != nil || b != '[' {
 		return line, false

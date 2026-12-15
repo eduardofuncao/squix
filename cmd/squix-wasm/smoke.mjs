@@ -1,12 +1,7 @@
-// Headless smoke test for the squix-wasm engine, mirroring what the
-// website page does: install the __squixDB SQLite bridge (sql.js),
-// capture stdio, instantiate the Go WASM, then drive the prompt:
-//   squix example -> run -f json -> table TUI -> u (editor) -> q
-// and assert on captured output, command events, and the database.
-//
-// Usage:
-//   node cmd/squix-wasm/smoke.mjs [engineDir]   (default website/public/learn)
-// Requires website/node_modules (sql.js). Exits non-zero on failure.
+// Headless smoke test for the squix-wasm engine: installs the __squixDB
+// bridge, instantiates the Go WASM, drives the prompt through example,
+// run -f json, table TUI and editor, and asserts on output and DB state.
+// Usage: node cmd/squix-wasm/smoke.mjs [engineDir] (default website/public/learn)
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -37,7 +32,6 @@ async function waitFor(label, fn, timeout = 15000) {
   return false;
 }
 
-// --- environment -------------------------------------------------------
 const home = fs.mkdtempSync(path.join(os.tmpdir(), "squix-smoke-"));
 process.env.HOME = home;
 process.env.TERM = "xterm-256color";
@@ -52,7 +46,6 @@ log("HOME=" + home);
 process.chdir(home);
 globalThis.__squixCwd = home;
 
-// --- captured output ---------------------------------------------------
 const captured = { out: "", err: "", tui: "" };
 process.on("uncaughtException", (e) => {
   log("UNCAUGHT:", e.message);
@@ -75,7 +68,6 @@ globalThis.fs.writeSync = (fd, buf) => {
   return buf.length;
 };
 
-// --- SQLite bridge (mirrors website/src/learn/db.ts) -------------------
 const initSqlJs = require2("sql.js");
 const SQL = await initSqlJs({
   locateFile: (f) => path.join(path.dirname(require2.resolve("sql.js/dist/sql-wasm.js")), f),
@@ -150,7 +142,6 @@ globalThis.__squixDB = {
   },
 };
 
-// --- terminal sinks ------------------------------------------------------
 globalThis.window = globalThis;
 globalThis.__squixOut = (arr) => {
   captured.tui += Buffer.from(arr).toString();
@@ -163,7 +154,6 @@ globalThis.__squixEvent = (ev) => {
 };
 globalThis.__squixInitialSize = [100, 30];
 
-// --- boot wasm -----------------------------------------------------------
 vm.runInThisContext(fs.readFileSync(path.join(engineDir, "wasm_exec.js"), "utf8"), { filename: "wasm_exec.js" });
 const wasmBytes = zlib.gunzipSync(fs.readFileSync(path.join(engineDir, "squix.wasm.gz")));
 const go = new globalThis.Go();

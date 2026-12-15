@@ -1,12 +1,6 @@
-// In-memory filesystem for the squix-wasm engine.
-//
-// Go's js/wasm syscall layer talks to a Node-style `fs` global with
-// callback APIs (open/read/write/fstat/readdir/…); wasm_exec.js installs
-// a stub that fails everything except stdio. This module replaces it
-// with a small tree-structured memfs so squix can keep its real on-disk
-// config (config.yaml + queries/*.sql) and temp files inside the page.
-// Nothing persists beyond the page load: reload = factory reset, which
-// is exactly what the live demo wants.
+// In-memory filesystem for the squix-wasm engine, replacing the failing
+// fs stub from wasm_exec.js. Nothing persists past page load: reload is
+// a factory reset, which is what the live demo wants.
 
 export interface Memfs {
   seedFile(path: string, content: string): void;
@@ -45,7 +39,6 @@ const eisdir = (p: string) => fsError("EISDIR", `illegal operation on a director
 const enotdir = (p: string) => fsError("ENOTDIR", `not a directory, open '${p}'`);
 const eexist = (p: string) => fsError("EEXIST", `file already exists, open '${p}'`);
 
-// Normalize to an absolute POSIX path (resolving ., .., duplicate /).
 function normalize(p: string): string {
   const abs = p.startsWith("/") ? p : `${CWD}/${p}`;
   const parts: string[] = [];
