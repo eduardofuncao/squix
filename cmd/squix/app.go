@@ -70,6 +70,8 @@ func (a *App) Run() {
 		a.handleExplain()
 	case "example":
 		a.handleExample()
+	case "skill":
+		a.handleSkill()
 	case "help":
 		a.handleHelp()
 	case "__complete":

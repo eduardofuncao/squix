@@ -122,6 +122,11 @@ func (a *App) PrintGeneralHelp() {
 		),
 	)
 	fmt.Println(
+		"  skill       " + styles.Faint.Render(
+			"Write SKILL.md for AI coding agents into the current directory",
+		),
+	)
+	fmt.Println(
 		"  help        " + styles.Faint.Render(
 			"Show help for squix or a specific command",
 		),
@@ -683,6 +688,31 @@ func (a *App) PrintCommandHelp() {
 		fmt.Println("  squix example                  # create ./example.db")
 		fmt.Println("  squix example my.db            # create ./my.db")
 		fmt.Println("  squix example --force          # recreate ./example.db")
+
+	case "skill":
+		section("Command: skill")
+		fmt.Println(
+			styles.Faint.Render(
+				"Write the SKILL.md reference for AI coding agents into the current directory.",
+			),
+		)
+		fmt.Println()
+		section("Usage")
+		fmt.Println("  squix skill [path] [--force]")
+		fmt.Println()
+		section("Description")
+		fmt.Println(
+			"  - Writes the embedded SKILL.md (safe non-interactive squix usage for agents)",
+		)
+		fmt.Println("  - Defaults to ./SKILL.md; pass a path to customize")
+		fmt.Println(
+			"  - Refuses to overwrite an existing file; use --force to replace it",
+		)
+		fmt.Println()
+		section("Examples")
+		fmt.Println("  squix skill                  # create ./SKILL.md")
+		fmt.Println("  squix skill docs/SKILL.md    # create at a custom path")
+		fmt.Println("  squix skill --force          # recreate ./SKILL.md")
 
 	case "status":
 		section("Command: status")
