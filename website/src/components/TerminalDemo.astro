@@ -25,7 +25,7 @@ ${cyan("▸ Routines (1)")}
 ${dim("kj:↑↓ enter:open c:columns /:search")}`;
 };
 
-const tableFrame = (row: number, col: number, michaelSalary = "75000") => {
+const tableFrame = (row: number, col: number, michaelSalary = "75000", matchLabel?: string, footerOverride?: string, visualSel?: [number, number, number, number], visualLabel?: string) => {
   const rows = [
     ["Michael", "Scott", michaelSalary, "Sales"],
     ["Dwight", "Schrute", "55000", "Sales"],
@@ -42,17 +42,36 @@ const tableFrame = (row: number, col: number, michaelSalary = "75000") => {
       .map((c, ci) => {
         const text = ci === 3 ? c : c.padEnd(widths[ci]);
         if (r === row && ci === col) return hl(text);
+        if (visualSel && r >= visualSel[0] && r <= visualSel[2] && ci >= visualSel[1] && ci <= visualSel[3]) return hl(text);
         const cls = "text-[#f8f8f2]";
         return `<span class="${cls}">${text}</span>`;
       })
       .join(vsep);
-  return `${sepTable}
+  const body = `${sepTable}
 ${header}
-${rows.map((_, r) => rowLine(r)).join("\n")}
+${rows.map((_, r) => rowLine(r)).join("\n")}`;
+  if (footerOverride) return `${body}\n\n${footerOverride}`;
+  const preview = visualLabel
+    ? `<span class="text-[#45ffca] font-bold">${visualLabel}</span> ${dim(`${types[col]} ${rows[row][col]}`)}`
+    : dim(`${types[col]} ${rows[row][col]}`);
+  return `${body}
 
-${dim(`${types[col]} ${rows[row][col]}`)}
-${dim(`5x4 | In 0.00s | ${row + 1},${col + 1}  hjkl:↑↓←→ u:update`)}`;
+${preview}
+${dim(`5x4 | In 0.00s | ${row + 1},${col + 1}  hjkl:↑↓←→ u:update${matchLabel ? ` | ${matchLabel}` : ""}`)}`;
 };
+
+// Search mode as in the real TUI: footer shows `/query█` input over the
+// hint line; selection stays put until Enter executes the search.
+const searchFrame = (typed: string) =>
+  tableFrame(1, 0, "75000", undefined, `${hl("/")} ${typed}█\n${dim("Enter: search  Esc: cancel")}`);
+
+// Visual selection (v) as in the real TUI: mode label in the footer
+// preview, selection bounds highlighted, cursor ends the selection.
+const visualFrame = (row: number, col: number, bounds: [number, number, number, number]) =>
+  tableFrame(row, col, "91000", undefined, undefined, bounds, `-- VISUAL ${bounds[2] - bounds[0] + 1}x${bounds[3] - bounds[1] + 1} --`);
+
+const exportPromptFooter = `Export as ${pink("[C]")}SV ${pink("[J]")}SON ${pink("[T]")}SV ${pink("[H]")}TML ${pink("[S]")}QL ${pink("[M]")}arkdown`;
+const exportDoneFooter = `<span class="text-[#50fa7b]">Copied 4 cells as JSON to clipboard</span>`;
 
 const editorFrame = (salary: string, mode = "-- NORMAL --") =>
   `${pink("UPDATE")} ${plain("employees")}
@@ -75,8 +94,8 @@ ${dim("example.db ready to explore")}`,
   },
   {
     cmd: `squix add high-earners \\
-  "SELECT first_name, last_name, salary, \\
-   department FROM employees WHERE salary > :min"`,
+        "SELECT first_name, last_name, salary,
+         department FROM employees WHERE salary > :min"`,
     frames: [`<span class="text-[#50fa7b]">✔</span> Added query "high-earners" to stash`],
   },
   {
@@ -84,6 +103,13 @@ ${dim("example.db ready to explore")}`,
     frames: [
       tableFrame(0, 0),
       tableFrame(1, 0),
+      // "/" search: typed into the footer input, then Enter jumps to the match.
+      searchFrame("s"),
+      searchFrame("sc"),
+      searchFrame("sco"),
+      searchFrame("scot"),
+      searchFrame("scott"),
+      tableFrame(0, 1, "75000", "[1/1]"),
       tableFrame(0, 2),
       // vim-style update: ciw deletes the word, then digits typed one by one.
       editorFrame("75000"),
@@ -94,9 +120,16 @@ ${dim("example.db ready to explore")}`,
       editorFrame("9100", "-- INSERT --"),
       editorFrame("91000", "-- INSERT --"),
       tableFrame(0, 2, "91000"),
+      // Visual selection: v anchors at the salary cell, j/l extend it.
+      visualFrame(0, 2, [0, 2, 0, 2]),
+      visualFrame(1, 2, [0, 2, 1, 2]),
+      visualFrame(1, 3, [0, 2, 1, 3]),
+      // x opens the export format prompt in the footer; j picks JSON.
+      tableFrame(1, 3, "91000", undefined, exportPromptFooter, [0, 2, 1, 3]),
+      tableFrame(1, 3, "91000", undefined, exportDoneFooter),
     ],
-    // Per-frame delay before showing frame i (ms); digits typed fast.
-    frameDelays: [850, 850, 850, 850, 600, 350, 300, 300, 300, 300, 850],
+    // Per-frame delay before showing frame i (ms); search/digits typed fast.
+    frameDelays: [850, 850, 450, 300, 300, 300, 550, 850, 850, 850, 600, 350, 300, 300, 300, 300, 850, 850, 700, 700, 900, 1400],
   },
 ];
 ---
