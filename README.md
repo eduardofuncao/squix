@@ -1,13 +1,11 @@
+<picture>
+  <source media="(max-width: 768px)" srcset="https://github.com/user-attachments/assets/7d3ba51b-7d74-4482-a006-6beaeb782f9f">
+  <img width="1344" height="auto" alt="squix-hero" src="https://github.com/user-attachments/assets/ac7a5d49-ec57-4b13-aaf7-b9b283a55673">
+</picture>
+
 <div align="center">
-<h1>
-  <img width="auto" height="45" alt="image" src="https://github.com/user-attachments/assets/f82ceec8-9fc7-4253-9ec0-f5548c646996" />
-  Squix's SQL Stash
-<img width="auto" height="36" alt="image" src="https://github.com/user-attachments/assets/c128f28f-dd10-4213-9915-dedafe7ae831" />
 
-</h1>
-<img width="360" height="131" alt="image" src="https://github.com/user-attachments/assets/9428a75b-ffa4-4961-919b-e5ccf192ef26" />
-
-### **SQL Query Stashing for Terminal Squirrels**
+> Try out the [live demo](https://squix.eduardofuncao.com/#demo) straight from the website, where you can go through [short guided lessons](https://squix.eduardofuncao.com/#learn)
 
 ---
 
@@ -18,36 +16,27 @@
 
 **A CLI tool for managing and executing SQL queries across multiple databases. Written in Go, made beautiful with BubbleTea**
 
-[Quick Start](#--------quick-start) • [Configuration](docs/configuration.md) • [Commands](docs/commands.md) • [Keybindings](docs/keybindings.md) • [Features](docs/features.md) • [Completion](docs/completion.md) • [Databases](docs/databases.md) • [Roadmap](#--------roadmap) • [Contributing](CONTRIBUTING.md)
+[**Website**](https://squix.eduardofuncao.com) • [**Live demo**](https://squix.eduardofuncao.com/#demo) • [**Documentation**](https://squix.eduardofuncao.com/docs) • [Quick Start](#--------quick-start) • [Configuration](https://squix.eduardofuncao.com/docs/configuration) • [All Commands](https://squix.eduardofuncao.com/docs/commands) • [Keybindings](https://squix.eduardofuncao.com/docs/keybindings) • [Feature Overview](https://squix.eduardofuncao.com/docs/features) • [Completion](https://squix.eduardofuncao.com/docs/completion) • [Databases](https://squix.eduardofuncao.com/docs/databases) • [Roadmap](#--------roadmap) • [Contributing](https://github.com/eduardofuncao/squix/blob/main/CONTRIBUTING.md)
+
 
 > This project is currently in beta, please report unexpected behavior through the issues tab
 
 </div>
 
-
 ---
-
-<h2>
-    <img width="auto" height="24" alt="image" style="vertical-align:middle;" src="https://github.com/user-attachments/assets/464275ac-085e-451f-b783-c991d24d3635" />
-    Demo
-</h2>
-
-![squixdemo2](https://github.com/user-attachments/assets/ee9653cf-6aaa-4be9-a898-37153ab0c898)
-
-> Try out the [live demo](https://squix.live.eduardofuncao.com) (desktop only, no install required!)
 
 ### Highlights
 
-- **Query Library** - Save and organize your most-used queries, with parameterized support
-- **Multi-Database** - Works with PostgreSQL, MySQL, SQLite, Oracle, SQL Server, ClickHouse, Firebird and DuckDB
-- **Table view TUI** - Keyboard focused navigation and search with configurable vim-style bindings
-- **In-Place Editing** - Update cells, delete rows and edit your SQL directly from the results table
-- **Export your data** - Export your data as CSV, JSON, SQL, Markdown or HTML tables
-- **Connection Switching** - Manage multiple databases and switch whenever you want
-- **Database Exploration** - Interactive schema explorer with lazy-loading, searchable, foldable sections for tables, views, materialized views, sequences and routines, per-table columns/indexes and DDL, plus foreign-key relationship trees
-- **Interactive Shell** - REPL with history, multi-line, and meta-commands
+- **The Query Stash** - Save, search and run your most used SQL
+- **Scrollable Results** - Update, delete and scroll through your query results with keyboard navigation
+- **Database Support** - The same binary works with PostgreSQL, MySQL, SQLite, ClickHouse, DuckDB and more
+- **Export Anywhere** - Export results as CSV, JSON, Markdown or HTML
+- **Your Stack** - Edit using your preferred $EDITOR, autocomplete with your shell
+- **Robot Ready** - A skill teaches agents how to run squix
 
-See [Features](docs/features.md) for details and examples
+
+See [Feature Overview](https://squix.eduardofuncao.com/docs/features) for details and examples
+
 
 ---
 
@@ -81,7 +70,7 @@ go build -o squix ./cmd/squix
 ```
 The squix binary will be available in the root project directory
 
-See [Build variants](docs/features.md#build-variants) for the full/lite/minimal builds and which drivers each one includes.
+See [Build variants](https://squix.eduardofuncao.com/docs/features#build-variants) for the full/lite/minimal builds and which drivers each one includes.
 </details>
 
 <details>
@@ -198,9 +187,18 @@ There's also an unofficial AUR package for squix available at: [squix-bin](https
 
 ### Basic Usage
 
+### Basic Usage
+
+No database handy? Start with the sample one, or connect your own:
+
 ```bash
-# Create your first connection (PostgreSQL example)
+# Create the sample database and connect to it
+squix example
+squix init --name example --type sqlite --conn example.db
+
+# Or create your first connection (PostgreSQL example)
 squix init mydb postgres "postgresql://user:pass@localhost:5432/mydb"
+squix switch mydb
 
 # Add a saved query
 squix add list_users "SELECT * FROM users"
@@ -215,15 +213,8 @@ squix run list_users
 squix run "SELECT * FROM products WHERE price > 100"
 ```
 
-No database handy? Spin up a sample one to explore right away:
+Working with an AI? Run `squix skill` here to drop a `SKILL.md` that teaches the coding agent how to work with squix.
 
-```bash
-# Create an Office-themed SQLite database in the current directory
-squix example
-squix init --name example --type sqlite --conn example.db
-squix explore
-squix run "select * from employees"
-```
 
 ### Navigating the Table
 
@@ -266,9 +257,10 @@ q          # Quit back to terminal
     Database Support
 </h2>
 
-PostgreSQL, MySQL, MariaDB, SQL Server, SQLite, Oracle, ClickHouse, Firebird, DuckDB
+PostgreSQL, MySQL, MariaDB, SQL Server, SQLite, Oracle, ClickHouse, Firebird, DuckDB and Snowflake.
 
-See connection init examples in [Database Support](docs/databases.md)
+See connection init examples at [website docs](https://squix.eduardofuncao.com/docs/databases).
+
 
 ---
 
@@ -279,7 +271,7 @@ See connection init examples in [Database Support](docs/databases.md)
 
 Dynamic tab completion for bash, zsh, and fish that includes your saved queries and connections.
 
-See [Shell Completion](docs/completion.md)
+See [Shell Completion](https://squix.eduardofuncao.com/docs/completion)
 
 ---
 
@@ -290,9 +282,9 @@ See [Shell Completion](docs/completion.md)
 
 Row limits, column widths, color schemes (`dracula`, `gruvbox`, `catppuccin-mocha`, etc.) and UI visibility options can be set through the config file at `~/.config/squix/config.yaml`.
 
-Connections named `{service}:{env}` (e.g. `ecommerce:dev`, `ecommerce:prod`) share one saved-query library, add a query once, run it on any sibling environment. See [Shared query libraries](docs/configuration.md#shared-query-libraries).
+Connections named `{service}:{env}` (e.g. `ecommerce:dev`, `ecommerce:prod`) share one saved-query library, add a query once, run it on any sibling environment. See [Shared query libraries](https://squix.eduardofuncao.com/docs/configuration#shared-query-libraries).
 
-See [Configuration](docs/configuration.md)
+See [Configuration](https://squix.eduardofuncao.com/docs/configuration)
 
 ---
 
@@ -301,7 +293,7 @@ See [Configuration](docs/configuration.md)
     All Commands
 </h2>
 
-See [Commands](docs/commands.md) for the full command reference and database init examples
+See [Commands](https://squix.eduardofuncao.com/docs/commands) for the full command reference and database init examples
 
 ---
 
@@ -310,7 +302,7 @@ See [Commands](docs/commands.md) for the full command reference and database ini
     TUI Table Navigation
 </h2>
 
-See [Keybindings](docs/keybindings.md) for all navigation, editing, search, and visual mode keybindings on the results table view
+See [Keybindings](https://squix.eduardofuncao.com/docs/keybindings) for all navigation, editing, search, and visual mode keybindings on the results table view
 
 ---
 
@@ -335,20 +327,19 @@ as part of your workflow. Run `squix skill` in any directory to create this file
 
 > This project is currently in beta, please report unexpected behavior through the issues tab
 
-### v0.5.0 - Scrat 🧊
-- [x] Configurable keybinds
-- [x] Migrate to bubbletea v2
-- [x] Return more info on exec statements (insert, update, delete, etc.)
-- [x] Homebrew custom tap
-- [x] nixpkgs entry
-- [x] Handle windows env vars seamlessly
+### v0.6.0 - Chonk 🍔
+- [x] File-based query libraries per group in `~/.config/squix/queries/<group>.sql`, shared across `{service}:{env}` siblings
+- [x] Schema explorer TUI (`squix explore`): lazy-loading sections with counts, search, columns/indexes/DDL/relationships panels
+- [x] Matviews, sequences, routines in database explorer
+- [x] Search terms persist per kind (`/` and `f` separately), search and visual counters in footer
+- [x] `squix tables` removed, replaced by `squix explore`
 
 ### v1.0.0 - Scrat 🧊
-- [x] Move saved configs from top level yaml file to per-connection sql files
-- [x] Display counters for selected lines and search results
-- [x] Allow different connections to share query collection (eg. dev, stg, prod)
-- [x] Rework database exploration commands
+- [ ] Allow update and delete on selection of cells
+- [ ] Differentiate between 'save' and 'save as' keybinds
+- [ ] Table/column name completion??
 - [ ] Option to encrypt sensitive data in the config file
+
 
 ---
  
@@ -357,12 +348,7 @@ as part of your workflow. Run `squix skill` in any directory to create this file
     Sponsor
 </h2>
 
-If Squix saves you time, consider supporting its development through [GitHub
-Sponsors](https://github.com/sponsors/eduardofuncao). I work on Squix in my
-spare time and your support helps me dedicate more hours to it, keep the [live
-demo](https://squix.live.eduardofuncao.com) running, build a proper
-docs/landing site, and cover GitHub Actions minutes for cross-platform builds,
-instead of relying on local builds. 
+If Squix saves you time, consider supporting its development through [GitHub Sponsors](https://github.com/sponsors/eduardofuncao). I work on Squix in my spare time and your support helps me dedicate more hours to it, keep the [website and live demo](https://squix.eduardofuncao.com) running, and cover GitHub Actions minutes for cross-platform builds, instead of relying on local builds.
 
 Any amount is greatly appreciated ❤
 
@@ -373,7 +359,7 @@ Any amount is greatly appreciated ❤
     Contributing & acknowledgements
 </h2>
 
-We welcome contributions! Get started with detailed instructions from [CONTRIBUTING.md](CONTRIBUTING.md)
+We welcome contributions! Get started with detailed instructions from [CONTRIBUTING.md](https://github.com/eduardofuncao/squix/blob/main/CONTRIBUTING.md)
 
 Thanks a lot to all the contributors:
 
@@ -400,10 +386,11 @@ Built with:
 
 <div align="center">
 
+<img height="56" alt="Squix logo" src="https://github.com/user-attachments/assets/8d84e782-1eaa-457b-8760-12e6fe27793e" />
+
 **Made with 🐿️ by [@eduardofuncao](https://github.com/eduardofuncao)**
 
-<img width="320" height="224" alt="Squix mascot" src="https://github.com/user-attachments/assets/f995ce07-3742-4e98-b737-bbdbf982012e" />
-
-Previously Pam's Database Drawer, thanks to [u/marrsd](https://www.reddit.com/user/marrsd/) for suggesting the new name!
+[Website](https://squix.eduardofuncao.com) • [Documentation](https://squix.eduardofuncao.com/docs) • [Sponsor](https://github.com/sponsors/eduardofuncao)
 
 </div>
+
