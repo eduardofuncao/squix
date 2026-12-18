@@ -187,8 +187,6 @@ There's also an unofficial AUR package for squix available at: [squix-bin](https
 
 ### Basic Usage
 
-### Basic Usage
-
 No database handy? Start with the sample one, or connect your own:
 
 ```bash
